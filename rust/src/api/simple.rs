@@ -9,7 +9,7 @@ pub fn init_app() {
     flutter_rust_bridge::setup_default_user_utils();
 }
 
-use std::sync::Arc;
+use std::{io::Read, sync::Arc};
 
 use anyhow::{Result, anyhow};
 use burn::{
@@ -17,7 +17,7 @@ use burn::{
     tensor::{Bytes, TensorCreationOptions, TensorData},
 };
 use colorgrad::Gradient;
-use image::DynamicImage;
+use image::{DynamicImage, EncodableLayout};
 use jiff::ToSpan;
 use opendal::{Operator, services::Gcs};
 use zarrs::{
@@ -88,7 +88,7 @@ async fn get_lat_lon(
 }
 
 #[tokio::main]
-pub async fn gen_texture() -> Result<()> {
+pub async fn gen_texture() -> Result<Vec<u8>> {
     let builder = Gcs::default()
         .bucket("gcp-public-data-arco-era5")
         .root("/ar/full_37-1h-0p25deg-chunk-1.zarr-v3")
@@ -137,14 +137,14 @@ pub async fn gen_texture() -> Result<()> {
     let timestap = jiff::civil::date(1900, 01, 01).at(0, 0, 0, 0);
     println!("t: {:#?}", timestap.checked_add(1_000_004.hours())?);
 
-    let mut imgbuf = DynamicImage::new_rgba32f(1440, 721).into_rgba32f();
+    let mut imgbuf = DynamicImage::new_rgba8(1440, 721).into_rgba8();
 
     for (x, chunk) in chunks.chunks(721).enumerate() {
         for (y, val) in chunk.iter().enumerate() {
-            imgbuf.put_pixel(x as u32, y as u32, image::Rgba(grad.at(*val).to_a98_rgb()));
+            imgbuf.put_pixel(x as u32, y as u32, image::Rgba(grad.at(*val).to_rgba8()));
         }
     }
 
     imgbuf.save(format!("{}3.tiff", component))?;
-    Ok(())
+    Ok(imgbuf.as_bytes().into())
 }

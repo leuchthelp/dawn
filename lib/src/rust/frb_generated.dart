@@ -81,7 +81,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
-  Future<void> crateApiSimpleGenTexture();
+  Future<Uint8List> crateApiSimpleGenTexture();
 
   String crateApiSimpleGreet({required String name});
 
@@ -97,7 +97,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
-  Future<void> crateApiSimpleGenTexture() {
+  Future<Uint8List> crateApiSimpleGenTexture() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -110,7 +110,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           );
         },
         codec: SseCodec(
-          decodeSuccessData: sse_decode_unit,
+          decodeSuccessData: sse_decode_list_prim_u_8_strict,
           decodeErrorData: sse_decode_AnyhowException,
         ),
         constMeta: kCrateApiSimpleGenTextureConstMeta,

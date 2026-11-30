@@ -12,4 +12,5 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 String greet({required String name}) =>
     RustLib.instance.api.crateApiSimpleGreet(name: name);
 
-Future<void> genTexture() => RustLib.instance.api.crateApiSimpleGenTexture();
+Future<Uint8List> genTexture() =>
+    RustLib.instance.api.crateApiSimpleGenTexture();
