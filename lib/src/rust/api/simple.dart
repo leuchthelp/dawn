@@ -9,8 +9,5 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 // These functions are ignored because they are not marked as `pub`: `get_lat_lon`, `norm`, `zarr_tensor_to_burn_tensor`
 
-String greet({required String name}) =>
-    RustLib.instance.api.crateApiSimpleGreet(name: name);
-
 Future<Uint8List> genTexture() =>
     RustLib.instance.api.crateApiSimpleGenTexture();

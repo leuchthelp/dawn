@@ -30,7 +30,12 @@ class FirstScene extends HookConsumerWidget {
 
     switch (bytes) {
       case AsyncValue(:final value?):
-        var src = Texture2D.fromData(value, 1440, 721, format: DataTextureFormat.rgba8);
+        var src = Texture2D.fromData(
+          value,
+          1440,
+          721,
+          format: DataTextureFormat.rgba8,
+        );
 
         return SceneView.declarative(
           loadingBuilder: (context, progress) =>
@@ -46,12 +51,11 @@ class FirstScene extends HookConsumerWidget {
           children: [
             SceneMesh(
               geometry: SphereGeometry(radius: 1.4),
-              material: PhysicallyBasedMaterial()
-                ..baseColorTexture = src
+              material: PhysicallyBasedMaterial()..baseColorTexture = src,
             ),
           ],
         );
-      case AsyncValue(error: != null):
+      case AsyncValue(hasError: true):
         return Text('Error: ${bytes.error}');
       // If we're neither in data state nor in error state, then we're in loading state.
       case AsyncValue():

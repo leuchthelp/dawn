@@ -8,9 +8,15 @@ void main(List<String> args) async {
     buildScenes(buildInput: input, buildOutput: output);
     // Compile .fmat materials under assets/, loadable by source path with
     // loadFmatMaterial (and hot-reloadable). A no-op when there are none.
-    await buildMaterials(buildInput: input, buildOutput: output);
+    var buildMatPromise = buildMaterials(
+      buildInput: input,
+      buildOutput: output,
+    );
 
-    await const FlutterRustBridgeNativeAssetsBuilder(cratePath: 'rust')
-        .run(input: input, output: output);
+    var frbBuilderPromise = FlutterRustBridgeNativeAssetsBuilder(
+      cratePath: 'rust',
+    ).run(input: input, output: output);
+
+    await (buildMatPromise, frbBuilderPromise).wait;
   });
 }

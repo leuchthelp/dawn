@@ -1,15 +1,4 @@
-#[flutter_rust_bridge::frb(sync)] // Synchronous mode for simplicity of the demo
-pub fn greet(name: String) -> String {
-    format!("Hello, {name}!")
-}
-
-#[flutter_rust_bridge::frb(init)]
-pub fn init_app() {
-    // Default utilities - feel free to customize
-    flutter_rust_bridge::setup_default_user_utils();
-}
-
-use std::{io::Read, sync::Arc};
+use std::sync::Arc;
 
 use anyhow::{Result, anyhow};
 use burn::{
@@ -25,6 +14,12 @@ use zarrs::{
     storage::{AsyncReadableListableStorage, AsyncReadableListableStorageTraits},
 };
 use zarrs_opendal::AsyncOpendalStore;
+
+#[flutter_rust_bridge::frb(init)]
+pub fn init_app() {
+    // Default utilities - feel free to customize
+    flutter_rust_bridge::setup_default_user_utils();
+}
 
 fn norm<const D: usize>(t: Tensor<D>) -> Tensor<D> {
     let min: f32 = 210.0;
