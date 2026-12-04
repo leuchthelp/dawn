@@ -9,6 +9,7 @@ crate-type = ["cdylib", "staticlib"]
 
 [workspace]
 resolver = "3"
+members = ["dawn-core"]
 
 [workspace.dependencies]
 anyhow = "1.0.104"
@@ -35,6 +36,7 @@ unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }
 
 [dependencies]
 anyhow = { workspace = true }
+async-trait = "0.1.92"
 burn = { workspace = true }
 cdshealpix = { workspace = true }
 colorgrad = { workspace = true }
