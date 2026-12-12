@@ -49,6 +49,6 @@ polars = { workspace = true }
 proj = { workspace = true }
 proj-sys = { workspace = true }
 thiserror = { workspace = true }
-tokio = { workspace = true }
+tokio.workspace = true
 zarrs = { workspace = true }
 zarrs_opendal = { workspace = true }
