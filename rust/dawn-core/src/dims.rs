@@ -28,7 +28,7 @@ impl TryFrom<burn::tensor::TensorData> for Tensor {
             val if val == 5 => Ok(Tensor::R5(value.into())),
             val if val == 6 => Ok(Tensor::R6(value.into())),
             _ => Err(anyhow!(
-                "Rank: {} not supported yet. Wait for burn issue https://github.com/Tracel-AI/burn/issues/3624 to be merged.",
+                "Rank: {} not supported yet. Wait for burn issue https://github.com/tracel-ai/burn/issues/4879 to be merged.",
                 value.shape().len()
             )),
         }
