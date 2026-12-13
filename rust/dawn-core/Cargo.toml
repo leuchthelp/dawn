@@ -5,7 +5,7 @@ edition = "2024"
 
 [dependencies]
 anyhow.workspace = true
-async-trait = "0.1.92"
+async-trait.workspace = true
 burn.workspace = true
 opendal.workspace = true
 thiserror.workspace = true

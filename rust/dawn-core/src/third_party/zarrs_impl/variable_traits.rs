@@ -13,13 +13,11 @@ use crate::{
 };
 
 #[async_trait]
-impl<const DIM: usize> VariableTrait<DIM>
-    for Variable<DIM, AsyncReadableStorage, Array<dyn AsyncReadableStorageTraits>>
-{
+impl VariableTrait for Variable<AsyncReadableStorage, Array<dyn AsyncReadableStorageTraits>> {
     type O = AsyncReadableStorage;
     type D = Array<dyn AsyncReadableStorageTraits>;
 
-    async fn get_or_init_metadata(&mut self) -> Result<&MetaData<DIM, Self::O, Self::D>> {
+    async fn get_or_init_metadata(&mut self) -> Result<&MetaData<Self::O, Self::D>> {
         match self.metadata {
             Some(ref metadata) => Ok(metadata),
             None => match self.get_or_init_var().await {
@@ -35,15 +33,11 @@ impl<const DIM: usize> VariableTrait<DIM>
         }
     }
 
-    async fn get_or_init_var(&mut self) -> Result<&(dyn DimsTrait<DIM> + Sync)> {
+    async fn get_or_init_var(&mut self) -> Result<&(dyn DimsTrait + Sync)> {
         match self.var {
             Some(ref var) => Ok(var),
             None => {
-                let variable = <AsyncReadableStorage as OriginTrait<DIM>>::async_open(
-                    &self.origin,
-                    &self.path,
-                )
-                .await?;
+                let variable = self.origin.async_open(&self.path).await?;
                 self.var = Some(variable);
                 Ok(self.var.as_ref().unwrap())
             }

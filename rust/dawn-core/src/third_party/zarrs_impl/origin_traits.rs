@@ -8,7 +8,7 @@ use zarrs::{
 use crate::origin::OriginTrait;
 
 #[async_trait]
-impl<const DIM: usize> OriginTrait<DIM> for AsyncReadableStorage {
+impl OriginTrait for AsyncReadableStorage {
     type Dims = Array<dyn AsyncReadableStorageTraits>;
 
     async fn async_open(&self, path: &String) -> Result<Self::Dims> {

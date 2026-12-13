@@ -8317,10 +8317,10 @@ name = "rust_lib_dawn"
 version = "0.1.0"
 dependencies = [
  "anyhow",
- "async-trait",
  "burn",
  "cdshealpix",
  "colorgrad",
+ "dawn-core",
  "flutter_rust_bridge",
  "geo-types",
  "image",
