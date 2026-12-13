@@ -1,44 +1,37 @@
 use anyhow::Result;
 use async_trait::async_trait;
-use zarrs::{
-    array::Array,
-    storage::{
-        AsyncReadableListableStorage, AsyncReadableListableStorageTraits, AsyncReadableStorage,
-        AsyncReadableStorageTraits,
-    },
-};
 
 use crate::{
     metadata::{MetaData, MetaDataTrait},
     storage::StorageTrait,
 };
 
-pub trait NewVariable<S>: Sized
+pub trait NewVariable<S, const D: usize>: Sized
 where
-    S: StorageTrait,
+    S: StorageTrait<D>,
 {
     fn new(path: String, storage: S) -> Result<Self>;
 }
 
 #[async_trait]
-pub trait VariableTrait {
-    async fn get_or_init_metadata(&mut self) -> Result<MetaData>;
+pub trait VariableTrait<const D: usize> {
+    async fn get_or_init_metadata(&mut self) -> Result<MetaData<D>>;
 }
 
-pub struct Variable<S, M>
+pub struct Variable<S, M, const D: usize>
 where
-    S: StorageTrait,
-    M: MetaDataTrait<Storage = S>,
+    S: StorageTrait<D>,
+    M: MetaDataTrait<D, Storage = S>,
 {
-    storage: S,
-    metadata: Option<M>,
-    path: String,
+    pub(crate) storage: S,
+    pub(crate) metadata: Option<M>,
+    pub(crate) path: String,
 }
 
-impl<S, M> NewVariable<S> for Variable<S, M>
+impl<S, M, const D: usize> NewVariable<S, D> for Variable<S, M, D>
 where
-    S: StorageTrait,
-    M: MetaDataTrait<Storage = S>,
+    S: StorageTrait<D>,
+    M: MetaDataTrait<D, Storage = S>,
 {
     fn new(path: String, storage: S) -> Result<Self> {
         Ok(Variable {
@@ -46,43 +39,5 @@ where
             metadata: None,
             path,
         })
-    }
-}
-
-#[async_trait]
-impl VariableTrait for Variable<AsyncReadableStorage, Array<dyn AsyncReadableStorageTraits>> {
-    async fn get_or_init_metadata(&mut self) -> Result<MetaData> {
-        match self.metadata {
-            Some(ref metadata) => metadata.get_metadata(self.storage.clone()).await,
-            None => {
-                let metadata = self.storage.async_open(&self.path).await?;
-                self.metadata = Some(metadata);
-                self.metadata
-                    .as_ref()
-                    .unwrap()
-                    .get_metadata(self.storage.clone())
-                    .await
-            }
-        }
-    }
-}
-
-#[async_trait]
-impl VariableTrait
-    for Variable<AsyncReadableListableStorage, Array<dyn AsyncReadableListableStorageTraits>>
-{
-    async fn get_or_init_metadata(&mut self) -> Result<MetaData> {
-        match self.metadata {
-            Some(ref metadata) => metadata.get_metadata(self.storage.clone()).await,
-            None => {
-                let metadata = self.storage.async_open(&self.path).await?;
-                self.metadata = Some(metadata);
-                self.metadata
-                    .as_ref()
-                    .unwrap()
-                    .get_metadata(self.storage.clone())
-                    .await
-            }
-        }
     }
 }

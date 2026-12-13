@@ -1,11 +1,11 @@
 use std::collections::HashMap;
 
-pub trait DimsTrait {}
+use anyhow::Result;
+use async_trait::async_trait;
 
-pub struct Dims(HashMap<String, Box<dyn DimsTrait>>);
+pub type Dims<const D: usize> = HashMap<String, Box<dyn DimsTrait<D>>>;
 
-impl Dims {
-    pub fn new() -> Dims {
-        Dims(HashMap::default())
-    }
+#[async_trait]
+pub trait DimsTrait<const D: usize>: Send {
+    async fn retrieve_tensor(&self) -> Result<burn::Tensor<D>>;
 }
