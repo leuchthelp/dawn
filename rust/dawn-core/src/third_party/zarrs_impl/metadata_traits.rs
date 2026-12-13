@@ -11,12 +11,12 @@ use crate::{
 };
 
 #[async_trait]
-impl<D> MetaDataTrait<D> for AsyncReadableStorage
+impl<const DIM: usize, D> MetaDataTrait<DIM, D> for AsyncReadableStorage
 where
-    D: DimsTrait,
+    D: DimsTrait<DIM>,
 {
-    async fn get_metadata(&self, dim_names: Vec<String>) -> Result<MetaData<Self, D>> {
-        let mut dims: Dims<Self, D> = HashMap::default();
+    async fn get_metadata(&self, dim_names: Vec<String>) -> Result<MetaData<DIM, Self, D>> {
+        let mut dims: Dims<DIM, Self, D> = HashMap::default();
         for name in dim_names {
             dims.insert(name.to_string(), Variable::new(self.clone(), name)?);
         }

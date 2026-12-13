@@ -6,18 +6,18 @@ use crate::{
     origin::OriginTrait,
 };
 
-pub struct MetaData<O, D>
+pub struct MetaData<const DIM: usize, O, D>
 where
-    O: OriginTrait,
-    D: DimsTrait,
+    O: OriginTrait<DIM>,
+    D: DimsTrait<DIM>,
 {
-    pub(crate) dims: Dims<O, D>,
+    pub(crate) dims: Dims<DIM, O, D>,
 }
 
 #[async_trait]
-pub trait MetaDataTrait<D>: OriginTrait + Sized
+pub trait MetaDataTrait<const DIM: usize, D>: OriginTrait<DIM> + Sized
 where
-    D: DimsTrait,
+    D: DimsTrait<DIM>,
 {
-    async fn get_metadata(&self, dim_names: Vec<String>) -> Result<MetaData<Self, D>>;
+    async fn get_metadata(&self, dim_names: Vec<String>) -> Result<MetaData<DIM, Self, D>>;
 }

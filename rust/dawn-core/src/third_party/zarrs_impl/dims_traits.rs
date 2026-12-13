@@ -2,14 +2,11 @@ use anyhow::{Result, anyhow};
 use async_trait::async_trait;
 use zarrs::{array::Array, storage::AsyncReadableStorageTraits};
 
-use crate::{
-    convert::IntoBurnTensor,
-    dims::{DimsTrait, Tensor},
-};
+use crate::{convert::IntoBurnTensor, dims::DimsTrait};
 
 #[async_trait]
-impl DimsTrait for Array<dyn AsyncReadableStorageTraits> {
-    async fn retrieve_tensor(&self) -> Result<Tensor> {
+impl<const DIM: usize> DimsTrait<DIM> for Array<dyn AsyncReadableStorageTraits> {
+    async fn retrieve_tensor(&self) -> Result<burn::Tensor<DIM>> {
         let end = self.shape();
         let origin: zarrs::array::Tensor = self.async_retrieve_array_subset(&[0..end[0]]).await?;
 

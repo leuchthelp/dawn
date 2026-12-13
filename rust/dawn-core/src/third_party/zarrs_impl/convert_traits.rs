@@ -1,9 +1,9 @@
 use anyhow::{Result, anyhow};
 
-use crate::{convert::IntoBurnTensor, dims::Tensor};
+use crate::convert::IntoBurnTensor;
 
 impl IntoBurnTensor for zarrs::array::Tensor {
-    fn try_into_burn_tensor(self) -> Result<Tensor> {
+    fn try_into_burn_tensor<const DIM: usize>(self) -> Result<burn::Tensor<DIM>> {
         let (zarr_bytes, zarr_dtype, zarr_shape) = self.into_parts();
 
         let burn_dtype: burn::tensor::DType =
