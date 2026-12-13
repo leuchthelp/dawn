@@ -1,42 +1,26 @@
 use std::collections::HashMap;
 
-use anyhow::{Result, anyhow};
+use anyhow::Result;
 use async_trait::async_trait;
-use zarrs::{
-    array::Array,
-    storage::{AsyncReadableStorage, AsyncReadableStorageTraits},
-};
+use zarrs::storage::AsyncReadableStorage;
 
 use crate::{
-    dims::Dims,
+    dims::{Dims, DimsTrait},
     metadata::{MetaData, MetaDataTrait},
+    variable::{NewVariable, Variable},
 };
 
 #[async_trait]
-impl<const D: usize> MetaDataTrait<D> for Array<dyn AsyncReadableStorageTraits> {
-    type Storage = AsyncReadableStorage;
-
-    async fn get_metadata(&self, storage: Self::Storage) -> Result<MetaData<D>> {
-        let dim_names = self.dimension_names();
-
-        let names = match dim_names {
-            Some(names) => names,
-            None => return Err(anyhow!("No dims found")),
-        };
-
-        let mut dims: Dims<D> = HashMap::default();
-        while let Some(Some(name)) = names.iter().next() {
-            let array = Array::async_open(storage.clone(), &name).await?.to_v3()?;
-            dims.insert(name.to_string(), Box::new(array));
+impl<D> MetaDataTrait<D> for AsyncReadableStorage
+where
+    D: DimsTrait,
+{
+    async fn get_metadata(&self, dim_names: Vec<String>) -> Result<MetaData<Self, D>> {
+        let mut dims: Dims<Self, D> = HashMap::default();
+        for name in dim_names {
+            dims.insert(name.to_string(), Variable::new(self.clone(), name)?);
         }
 
         Ok(MetaData { dims })
-    }
-
-    fn get_dim_names(&self) -> Result<Vec<Option<String>>> {
-        match self.dimension_names() {
-            Some(names) => Ok(names.to_owned()),
-            None => Err(anyhow!("No dims found"))
-        }
     }
 }

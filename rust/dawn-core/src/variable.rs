@@ -1,41 +1,44 @@
 use anyhow::Result;
 use async_trait::async_trait;
 
-use crate::{
-    metadata::{MetaData, MetaDataTrait},
-    storage::StorageTrait,
-};
+use crate::{dims::DimsTrait, metadata::MetaData, origin::OriginTrait};
 
-pub trait NewVariable<S, const D: usize>: Sized
+pub trait NewVariable<O>: Sized
 where
-    S: StorageTrait<D>,
+    O: OriginTrait,
 {
-    fn new(path: String, storage: S) -> Result<Self>;
+    fn new(storage: O, path: String) -> Result<Self>;
 }
 
 #[async_trait]
-pub trait VariableTrait<const D: usize> {
-    async fn get_or_init_metadata(&mut self) -> Result<MetaData<D>>;
+pub trait VariableTrait {
+    type O: OriginTrait;
+    type D: DimsTrait;
+
+    async fn get_or_init_metadata(&mut self) -> Result<&MetaData<Self::O, Self::D>>;
+    async fn get_or_init_var(&mut self) -> Result<&(dyn DimsTrait + Sync)>;
 }
 
-pub struct Variable<S, M, const D: usize>
+pub struct Variable<O, D>
 where
-    S: StorageTrait<D>,
-    M: MetaDataTrait<D, Storage = S>,
+    O: OriginTrait,
+    D: DimsTrait,
 {
-    pub(crate) storage: S,
-    pub(crate) metadata: Option<M>,
+    pub(crate) origin: O,
+    pub(crate) var: Option<D>,
+    pub(crate) metadata: Option<MetaData<O, D>>,
     pub(crate) path: String,
 }
 
-impl<S, M, const D: usize> NewVariable<S, D> for Variable<S, M, D>
+impl<O, D> NewVariable<O> for Variable<O, D>
 where
-    S: StorageTrait<D>,
-    M: MetaDataTrait<D, Storage = S>,
+    O: OriginTrait,
+    D: DimsTrait,
 {
-    fn new(path: String, storage: S) -> Result<Self> {
+    fn new(origin: O, path: String) -> Result<Self> {
         Ok(Variable {
-            storage,
+            origin,
+            var: None,
             metadata: None,
             path,
         })

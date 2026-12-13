@@ -5,13 +5,13 @@ use zarrs::{
     storage::{AsyncReadableStorage, AsyncReadableStorageTraits},
 };
 
-use crate::storage::StorageTrait;
+use crate::origin::OriginTrait;
 
 #[async_trait]
-impl<const D: usize> StorageTrait<D> for AsyncReadableStorage {
-    type MetaData = Array<dyn AsyncReadableStorageTraits>;
+impl OriginTrait for AsyncReadableStorage {
+    type Dims = Array<dyn AsyncReadableStorageTraits>;
 
-    async fn async_open(&self, path: &String) -> Result<Self::MetaData> {
+    async fn async_open(&self, path: &String) -> Result<Self::Dims> {
         Ok(Array::async_open(self.clone(), path).await?.to_v3()?)
     }
 }
