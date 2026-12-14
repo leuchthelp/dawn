@@ -9,6 +9,6 @@ pub type Dims = HashMap<String, Variable>;
 
 #[async_trait]
 pub trait DimsTrait: Sync + Send {
-    async fn retrieve_tensor(&self) -> Result<burn::tensor::TensorData>;
+    async fn retrieve_tensor(&self) -> Result<burn::Tensor<1>>;
     fn get_dim_names(&self) -> Result<Vec<String>>;
 }

@@ -6,15 +6,12 @@ use burn::{
     tensor::{Bytes, TensorCreationOptions, TensorData},
 };
 use colorgrad::Gradient;
-use dawn_core::variable::{NewVariable, Variable, VariableTrait};
 use image::{DynamicImage, EncodableLayout};
 use jiff::ToSpan;
 use opendal::{Operator, services::Gcs};
 use zarrs::{
     array::{Array, data_type::Float32DataType},
-    storage::{
-        AsyncReadableListableStorage, AsyncReadableListableStorageTraits, AsyncReadableStorage,
-    },
+    storage::{AsyncReadableListableStorage, AsyncReadableListableStorageTraits},
 };
 use zarrs_opendal::AsyncOpendalStore;
 
@@ -101,6 +98,9 @@ pub async fn gen_texture() -> Result<Vec<u8>> {
         .await?
         .to_v3()?;
     println!("{:#?}", array.metadata());
+    println!("{:#?}", array.attributes());
+    println!("{:#?}", array.attributes().get("_ARRAY_DIMENSIONS"));
+    println!("{:#?}", array.dimension_names());
 
     let (time, lat, lon) = get_lat_lon(store.clone()).await?;
 
@@ -143,25 +143,5 @@ pub async fn gen_texture() -> Result<Vec<u8>> {
         }
     }
 
-    imgbuf.save(format!("{}3.tiff", component))?;
     Ok(imgbuf.as_bytes().into())
-}
-
-#[tokio::main]
-pub async fn test() -> Result<()> {
-    let builder = Gcs::default()
-        .bucket("gcp-public-data-arco-era5")
-        .root("/ar/full_37-1h-0p25deg-chunk-1.zarr-v3")
-        .skip_signature();
-
-    let operator = Operator::new(builder)?;
-
-    let storage: AsyncReadableStorage = Arc::new(AsyncOpendalStore::new(operator));
-    let path = "temperature";
-
-    let mut temp_var: Variable = Variable::new(Box::new(storage.clone()), path.to_string())?;
-
-    let test = temp_var.get_or_init_metadata().await?;
-
-    Ok(())
 }

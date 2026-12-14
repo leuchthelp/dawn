@@ -26,8 +26,12 @@ opendal = { version = "0.59.5", features = ["services-gcs", "services-fs"] }
 polars = "0.55.2"
 proj = { version = "0.32.0" }
 proj-sys = { version = "0.28.0", features = ["tiff"] }
+serde = "1.0.230"
+serde_json = "1.0.157"
 thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["full"] }
+tracing = { version = "0.1" }
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 zarrs = { version = "0.23.14", features = ["async", "jiff"] }
 zarrs_opendal = { version = "0.14.0" }
 
@@ -50,7 +54,10 @@ opendal.workspace = true
 polars.workspace = true
 proj.workspace = true
 proj-sys.workspace = true
+serde.workspace = true
+serde_json.workspace = true
 thiserror.workspace = true
 tokio.workspace = true
+tracing.workspace = true
 zarrs.workspace = true
 zarrs_opendal.workspace = true

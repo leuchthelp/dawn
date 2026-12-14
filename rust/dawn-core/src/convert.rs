@@ -1,5 +1,5 @@
 use anyhow::Result;
 
 pub trait IntoBurnTensor {
-    fn try_into_burn_tensor_data(self) -> Result<burn::tensor::TensorData>;
+    fn try_into_burn_tensor_data(self) -> Result<burn::Tensor<1>>;
 }

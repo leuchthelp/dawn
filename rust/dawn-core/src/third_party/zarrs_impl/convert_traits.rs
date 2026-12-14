@@ -3,7 +3,7 @@ use anyhow::{Result, anyhow};
 use crate::convert::IntoBurnTensor;
 
 impl IntoBurnTensor for zarrs::array::Tensor {
-    fn try_into_burn_tensor_data(self) -> Result<burn::tensor::TensorData> {
+    fn try_into_burn_tensor_data(self) -> Result<burn::Tensor<1>> {
         let (zarr_bytes, zarr_dtype, zarr_shape) = self.into_parts();
 
         let burn_dtype: burn::tensor::DType =
@@ -16,6 +16,6 @@ impl IntoBurnTensor for zarrs::array::Tensor {
         let burn_bytes = burn::tensor::Bytes::from_bytes_vec(zarr_bytes.to_vec());
         let tensor_data =
             burn::tensor::TensorData::try_from_bytes(burn_bytes, zarr_shape, burn_dtype)?;
-        Ok(tensor_data)
+        Ok(tensor_data.into())
     }
 }
