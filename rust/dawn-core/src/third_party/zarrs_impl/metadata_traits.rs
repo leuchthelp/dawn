@@ -5,20 +5,20 @@ use async_trait::async_trait;
 use zarrs::storage::AsyncReadableStorage;
 
 use crate::{
-    dims::{Dims, DimsTrait},
-    metadata::{MetaData, MetaDataTrait},
+    dims::Dims,
+    metadata::{MetaData, ProvideMetaDataTrait},
     variable::{NewVariable, Variable},
 };
 
 #[async_trait]
-impl<D> MetaDataTrait<D> for AsyncReadableStorage
-where
-    D: DimsTrait,
-{
-    async fn get_metadata(&self, dim_names: Vec<String>) -> Result<MetaData<Self, D>> {
-        let mut dims: Dims<Self, D> = HashMap::default();
+impl ProvideMetaDataTrait for AsyncReadableStorage {
+    async fn get_metadata(&self, dim_names: Vec<String>) -> Result<MetaData> {
+        let mut dims: Dims = HashMap::default();
         for name in dim_names {
-            dims.insert(name.to_string(), Variable::new(self.clone(), name)?);
+            dims.insert(
+                name.to_string(),
+                Variable::new(Box::new(self.clone()), name)?,
+            );
         }
 
         Ok(MetaData { dims })

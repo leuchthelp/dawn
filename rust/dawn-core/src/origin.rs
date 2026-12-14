@@ -1,11 +1,9 @@
 use anyhow::Result;
 use async_trait::async_trait;
 
-use crate::dims::DimsTrait;
+use crate::{dims::DimsTrait, metadata::ProvideMetaDataTrait};
 
 #[async_trait]
-pub trait OriginTrait {
-    type Dims: DimsTrait;
-
-    async fn async_open(&self, path: &String) -> Result<Self::Dims>;
+pub trait OriginTrait: ProvideMetaDataTrait + Send {
+    async fn async_open(&self, path: &String) -> Result<Box<dyn DimsTrait>>;
 }

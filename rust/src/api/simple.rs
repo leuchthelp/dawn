@@ -1,18 +1,12 @@
-use std::{
-    marker::PhantomData,
-    sync::{Arc, LazyLock},
-};
+use std::sync::Arc;
 
 use anyhow::{Result, anyhow};
 use burn::{
-    Tensor, tensor::{Bytes, TensorCreationOptions, TensorData, assert_shape},
+    Tensor,
+    tensor::{Bytes, TensorCreationOptions, TensorData},
 };
 use colorgrad::Gradient;
-use dawn_core::{
-    dims::DimsTrait,
-    origin::OriginTrait,
-    variable::{NewVariable, Variable, VariableTrait},
-};
+use dawn_core::variable::{NewVariable, Variable, VariableTrait};
 use image::{DynamicImage, EncodableLayout};
 use jiff::ToSpan;
 use opendal::{Operator, services::Gcs};
@@ -20,7 +14,6 @@ use zarrs::{
     array::{Array, data_type::Float32DataType},
     storage::{
         AsyncReadableListableStorage, AsyncReadableListableStorageTraits, AsyncReadableStorage,
-        AsyncReadableStorageTraits,
     },
 };
 use zarrs_opendal::AsyncOpendalStore;
@@ -91,7 +84,6 @@ async fn get_lat_lon(
 
     Ok((time_tensor, lat_tensor, lon_tensor))
 }
-
 
 #[tokio::main]
 pub async fn gen_texture() -> Result<Vec<u8>> {
@@ -167,8 +159,9 @@ pub async fn test() -> Result<()> {
     let storage: AsyncReadableStorage = Arc::new(AsyncOpendalStore::new(operator));
     let path = "temperature";
 
-    let temp_var: Variable<AsyncReadableStorage, Array<dyn AsyncReadableStorageTraits>> =
-        Variable::new(storage, path.to_string())?;
+    let mut temp_var: Variable = Variable::new(Box::new(storage.clone()), path.to_string())?;
+
+    let test = temp_var.get_or_init_metadata().await?;
 
     Ok(())
 }
