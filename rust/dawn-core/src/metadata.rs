@@ -19,6 +19,7 @@ pub trait MetaDataTrait {
     async fn retrieve_tensor(&mut self, name: &String) -> Result<burn::Tensor<1>>;
 }
 
+#[derive(Clone)]
 pub struct MetaData {
     pub(crate) dims: Dims,
 }
@@ -30,7 +31,7 @@ impl MetaDataTrait for MetaData {
     }
     async fn retrieve_tensor(&mut self, name: &String) -> Result<burn::Tensor<1>> {
         match self.dims.get_mut(name) {
-            Some(data) => data.retrieve_tensor(name).await,
+            Some(data) => data.retrieve_tensor().await,
             None => Err(anyhow!("No dim with name: {} for this variable.", name)),
         }
     }

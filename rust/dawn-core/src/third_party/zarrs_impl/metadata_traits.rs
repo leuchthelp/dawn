@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::Arc};
 
 use anyhow::Result;
 use async_trait::async_trait;
@@ -17,7 +17,7 @@ impl ProvideMetaDataTrait for AsyncReadableListableStorage {
         for name in dim_names {
             dims.insert(
                 name.to_string(),
-                Variable::new(Box::new(self.clone()), name)?,
+                Variable::new(Arc::new(self.clone()), name)?,
             );
         }
 
@@ -27,7 +27,7 @@ impl ProvideMetaDataTrait for AsyncReadableListableStorage {
 
 #[cfg(test)]
 mod metadata_async_readable_storage {
-    use std::sync::Arc;
+    use std::{collections::HashMap, sync::Arc};
 
     use anyhow::Result;
     use opendal::{Operator, services::Gcs};
@@ -46,21 +46,33 @@ mod metadata_async_readable_storage {
             .root("/ar/full_37-1h-0p25deg-chunk-1.zarr-v3")
             .skip_signature();
 
+        let expected: HashMap<String, i32> = HashMap::from([
+            ("latitude".to_string(), 721),
+            ("longitude".to_string(), 1440),
+            ("level".to_string(), 37),
+        ]);
+
         let operator = Operator::new(builder)?;
 
         let storage: AsyncReadableListableStorage = Arc::new(AsyncOpendalStore::new(operator));
         let path = "temperature";
 
-        let mut temp_var: Variable = Variable::new(Box::new(storage.clone()), path.to_string())?;
+        let mut temp_var: Variable = Variable::new(Arc::new(storage.clone()), path.to_string())?;
 
-        let test = temp_var.get_or_init_metadata().await?;
+        let mut test = temp_var.get_or_init_metadata().await?;
 
-        let dims = test.get_dim_names()?;
-        println!("dim_names: {:#?}", dims);
-        println!("dim: {:#?}", dims.clone().into_iter().next().unwrap());
+        let binding = test.clone();
+        let dims = binding.get_dim_names()?;
 
-        let dim_name = dims.into_iter().next().unwrap().clone();
-        println!("dim_data: {:#?}", test.retrieve_tensor(&dim_name).await?);
+        for dim_name in dims {
+            match expected.get(dim_name) {
+                Some(val) => {
+                    let res = test.retrieve_tensor(dim_name).await?;
+                    assert_eq!(res.shape().to_vec(), vec![*val as usize])
+                }
+                None => (),
+            }
+        }
 
         Ok(())
     }

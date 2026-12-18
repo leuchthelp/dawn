@@ -94,9 +94,11 @@ pub async fn gen_texture() -> Result<Vec<u8>> {
     let store: AsyncReadableListableStorage = Arc::new(AsyncOpendalStore::new(operator));
 
     let component = "temperature";
-    let array = Array::async_open(store.clone(), &format!("/{}", component))
-        .await?
-        .to_v3()?;
+    let array = Array::async_open(store.clone(), &format!("/{}", component)).await?;
+
+    println!("{:#?}", array.dimension_names());
+
+    let array = array.to_v3()?;
     println!("{:#?}", array.metadata());
     println!("{:#?}", array.attributes());
     println!("{:#?}", array.attributes().get("_ARRAY_DIMENSIONS"));
