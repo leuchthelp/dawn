@@ -18,7 +18,9 @@ burn = { version = "0.22.1", features = ["wgpu"] }
 cdshealpix = "0.10.1"
 colorgrad = { version = "0.9.0", features = ["preset"] }
 dawn-core = { version = "0.1.0", path = "dawn-core" }
+dyn-clone = "1.0.20"
 flutter_rust_bridge = "=2.14.0-beta.2"
+futures = "0.3.34"
 geo-types = "0.7.20"
 image = "0.25.10"
 jiff = "1.0.2"
@@ -46,7 +48,9 @@ burn.workspace = true
 cdshealpix.workspace = true
 colorgrad.workspace = true
 dawn-core.workspace = true
+dyn-clone.workspace = true
 flutter_rust_bridge.workspace = true
+futures.workspace = true
 geo-types.workspace = true
 image.workspace = true
 jiff.workspace = true

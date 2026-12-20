@@ -7,7 +7,7 @@ use zarrs::storage::AsyncReadableListableStorage;
 use crate::{
     dims::Dims,
     metadata::{MetaData, ProvideMetaDataTrait},
-    variable::{NewVariable, Variable},
+    variable::{NewVariable, TimeVariable, Variable, VariableType},
 };
 
 #[async_trait]
@@ -15,10 +15,14 @@ impl ProvideMetaDataTrait for AsyncReadableListableStorage {
     async fn get_metadata(&self, dim_names: Vec<String>) -> Result<MetaData> {
         let mut dims: Dims = HashMap::default();
         for name in dim_names {
-            dims.insert(
-                name.to_string(),
-                Variable::new(Arc::new(self.clone()), name)?,
-            );
+            let var = Variable::new(Arc::new(self.clone()), name.clone())?;
+
+            let var = match name.as_str() {
+                "time" => VariableType::Time(TimeVariable::new(var).await?),
+                _ => VariableType::Default(var),
+            };
+
+            dims.insert(name, var);
         }
 
         Ok(MetaData { dims })
@@ -36,7 +40,7 @@ mod metadata_async_readable_storage {
 
     use crate::{
         metadata::MetaDataTrait,
-        variable::{NewVariable, Variable, VariableTrait},
+        variable::{NewVariable, Variable, VariableTrait, VariableType},
     };
 
     #[tokio::test]
@@ -59,19 +63,20 @@ mod metadata_async_readable_storage {
 
         let mut temp_var: Variable = Variable::new(Arc::new(storage.clone()), path.to_string())?;
 
-        let mut test = temp_var.get_or_init_metadata().await?;
+        let mut binding = temp_var.clone();
+        let test = binding.get_or_init_metadata().await?;
 
-        let binding = test.clone();
-        let dims = binding.get_dim_names()?;
+        let dims = test.get_dim_names()?;
 
         for dim_name in dims {
-            match expected.get(dim_name) {
-                Some(val) => {
-                    let res = test.retrieve_tensor(dim_name).await?;
-                    assert_eq!(res.shape().to_vec(), vec![*val as usize])
-                }
-                None => (),
+            if let Some(val) = expected.get(dim_name) {
+                let res = temp_var.retrieve_dim_tensor(dim_name).await?;
+                assert_eq!(res.shape().to_vec(), vec![*val as usize])
             }
+        }
+
+        if let VariableType::Time(val) = test.dims.get_mut("time").unwrap() {
+            assert_eq!(val.start, "1900-01-01".parse()?);
         }
 
         Ok(())

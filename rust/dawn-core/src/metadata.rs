@@ -1,11 +1,9 @@
-use std::collections::hash_map::Keys;
-
 use anyhow::{Result, anyhow};
 use async_trait::async_trait;
 
 use crate::{
     dims::Dims,
-    variable::{Variable, VariableTrait},
+    variable::{VariableTrait, VariableType},
 };
 
 #[async_trait]
@@ -15,8 +13,8 @@ pub trait ProvideMetaDataTrait {
 
 #[async_trait]
 pub trait MetaDataTrait {
-    fn get_dim_names(&self) -> Result<Keys<'_, String, Variable>>;
-    async fn retrieve_tensor(&mut self, name: &String) -> Result<burn::Tensor<1>>;
+    fn get_dim_names(&self) -> Result<Vec<&String>>;
+    async fn retrieve_tensor(&mut self, name: &String) -> Result<burn::tensor::TensorData>;
 }
 
 #[derive(Clone)]
@@ -26,12 +24,13 @@ pub struct MetaData {
 
 #[async_trait]
 impl MetaDataTrait for MetaData {
-    fn get_dim_names(&self) -> Result<Keys<'_, String, Variable>> {
-        Ok(self.dims.keys())
+    fn get_dim_names(&self) -> Result<Vec<&String>> {
+        Ok(self.dims.keys().collect())
     }
-    async fn retrieve_tensor(&mut self, name: &String) -> Result<burn::Tensor<1>> {
+    async fn retrieve_tensor(&mut self, name: &String) -> Result<burn::tensor::TensorData> {
         match self.dims.get_mut(name) {
-            Some(data) => data.retrieve_tensor().await,
+            Some(VariableType::Default(data)) => data.retrieve_tensor().await,
+            Some(VariableType::Time(data)) => data.retrieve_tensor().await,
             None => Err(anyhow!("No dim with name: {} for this variable.", name)),
         }
     }
