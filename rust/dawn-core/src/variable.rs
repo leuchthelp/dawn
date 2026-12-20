@@ -16,6 +16,15 @@ pub enum VariableType {
     Time(TimeVariable),
 }
 
+impl VariableType {
+    pub async fn retrieve_tensor(&mut self) -> Result<burn::tensor::TensorData> {
+        match self {
+            VariableType::Default(data) => data.retrieve_tensor().await,
+            VariableType::Time(data) => data.retrieve_tensor().await,
+        }
+    }
+}
+
 pub trait NewVariable: Sized {
     fn new(origin: Arc<dyn OriginTrait>, path: String) -> Result<Self>;
 }
@@ -91,9 +100,11 @@ impl VariableTrait for Variable {
 }
 
 #[async_trait]
-pub trait TimeVariableTrait: VariableTrait {
+pub trait TimeVariableTrait: DynClone + VariableTrait {
     async fn present(&mut self) -> Result<Vec<jiff::civil::DateTime>>;
 }
+
+clone_trait_object!(TimeVariableTrait);
 
 #[derive(Clone)]
 pub struct TimeVariable {
