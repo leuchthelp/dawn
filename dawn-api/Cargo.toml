@@ -1,0 +1,34 @@
+[package]
+name = "dawn-api"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+anyhow.workspace = true
+burn.workspace = true
+cdshealpix.workspace = true
+colorgrad.workspace = true
+dawn-core.workspace = true
+dyn-clone.workspace = true
+flutter_rust_bridge.workspace = true
+futures.workspace = true
+geo-types.workspace = true
+image.workspace = true
+jiff.workspace = true
+opendal.workspace = true
+polars.workspace = true
+proj.workspace = true
+proj-sys.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tokio.workspace = true
+tracing.workspace = true
+zarrs.workspace = true
+zarrs_opendal.workspace = true
+
+[lints]
+workspace = true
