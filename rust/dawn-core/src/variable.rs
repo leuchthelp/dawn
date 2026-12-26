@@ -45,15 +45,17 @@ pub struct Variable {
     pub(self) var: Option<Arc<dyn DimsTrait>>,
     pub(self) metadata: Option<MetaData>,
     pub(self) path: String,
+    pub(self) addon: Option<TimeAddon>,
 }
 
 impl NewVariable for Variable {
     fn new(origin: Arc<dyn OriginTrait>, path: String) -> Result<Self> {
-        Ok(Variable {
+        Ok(Self {
             origin,
             var: None,
             metadata: None,
             path,
+            addon: None
         })
     }
 }
@@ -133,7 +135,7 @@ impl TimeVariable {
             Err(_) => start,
         };
 
-        Ok(TimeVariable { var, start, stop })
+        Ok(Self { var, start, stop })
     }
 }
 
@@ -150,5 +152,27 @@ impl VariableTrait for TimeVariable {
     }
     async fn retrieve_dim_tensor(&mut self, path: &String) -> Result<burn::tensor::TensorData> {
         self.var.retrieve_dim_tensor(path).await
+    }
+}
+
+#[async_trait]
+pub trait AddonTrait {
+    async fn present(&self, var: &mut impl VariableTrait) -> Result<Vec<jiff::civil::DateTime>>;
+}
+
+#[derive(Clone, Default)]
+pub struct TimeAddon {
+    pub(crate) start: jiff::civil::DateTime,
+    pub(crate) stop: jiff::civil::DateTime,
+}
+
+#[async_trait]
+impl AddonTrait for  TimeAddon {
+    async fn present(&self, var: &mut impl VariableTrait) -> Result<Vec<jiff::civil::DateTime>> {
+        let data = var.retrieve_tensor().await?;
+        let tmp = data.iter().map(|entry: i64| {
+            self.start + jiff::SignedDuration::from_hours(entry)
+        });
+        Ok(tmp.collect())
     }
 }
