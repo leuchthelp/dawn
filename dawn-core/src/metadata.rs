@@ -1,7 +1,7 @@
 use anyhow::{Result, anyhow};
 use async_trait::async_trait;
 
-use crate::{dims::Dims};
+use crate::dims::{Dims, RangeImpl};
 
 #[async_trait]
 pub trait ProvideMetaDataTrait {
@@ -26,7 +26,7 @@ impl MetaDataTrait for MetaData {
     }
     async fn retrieve_tensor(&mut self, name: &String) -> Result<burn::tensor::TensorData> {
         match self.dims.get_mut(name) {
-            Some(data) => data.retrieve_tensor().await,
+            Some(data) => data.retrieve_tensor(&vec![RangeImpl::RangeFull]).await,
             None => Err(anyhow!("No dim with name: {} for this variable.", name)),
         }
     }

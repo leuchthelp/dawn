@@ -1,14 +1,29 @@
-use std::ops::{Bound, Range, RangeBounds, RangeFull};
+use std::ops::Range;
 
 use anyhow::{Result, anyhow};
 use async_trait::async_trait;
 use zarrs::{array::Array, storage::AsyncReadableListableStorageTraits};
 
-use crate::{convert::IntoBurnTensor, dims::DimsTrait};
+use crate::{
+    convert::IntoBurnTensor,
+    dims::{DimsTrait, RangeImpl},
+};
 
 #[async_trait]
 impl DimsTrait for Array<dyn AsyncReadableListableStorageTraits> {
-    async fn retrieve_tensor(&self, slice: &mut [&[u64]]) -> Result<burn::tensor::TensorData> {
+    async fn retrieve_tensor(&self, slice: &Vec<RangeImpl>) -> Result<burn::tensor::TensorData> {
+        match self {
+            RangeImpl::Range(range) => Ok(range),
+            RangeImpl::RangeFrom(range) => {},
+            RangeImpl::RangeFull => {
+                let start = range.;  
+                let end = ;
+
+                Ok(Range {start, end})
+            }
+            
+        }
+        
         let ranges = slice
             .iter()
             .enumerate()
