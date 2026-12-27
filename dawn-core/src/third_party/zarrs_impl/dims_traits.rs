@@ -1,3 +1,5 @@
+use std::ops::{Bound, Range, RangeBounds, RangeFull};
+
 use anyhow::{Result, anyhow};
 use async_trait::async_trait;
 use zarrs::{array::Array, storage::AsyncReadableListableStorageTraits};
@@ -6,25 +8,48 @@ use crate::{convert::IntoBurnTensor, dims::DimsTrait};
 
 #[async_trait]
 impl DimsTrait for Array<dyn AsyncReadableListableStorageTraits> {
-    async fn retrieve_tensor(&self) -> Result<burn::tensor::TensorData> {
-        let end = self.shape();
-        let origin: zarrs::array::Tensor = self.async_retrieve_array_subset(&[0..end[0]]).await?;
+    async fn retrieve_tensor(&self, slice: &mut [&[u64]]) -> Result<burn::tensor::TensorData> {
+        let ranges = slice
+            .iter()
+            .enumerate()
+            .map(|(idx, slice)| match self.shape().get(idx) {
+                Some(total_len) => {
+                    let start: &u64 = match slice {
+                        Bound::Unbounded => total_len,
+                        Bound::Included(req_len) | Bound::Excluded(req_len) => req_len,
+                    };
 
-        Ok(origin.try_into_burn_tensor_data()?)
+                    let end: &u64 = match <RangeFull as RangeBounds<u64>>::end_bound(slice) {
+                        Bound::Unbounded => total_len,
+                        Bound::Included(req_len) | Bound::Excluded(req_len) => req_len,
+                    };
+
+                    Ok(Range {
+                        start: start.clone(),
+                        end: end.clone(),
+                    })
+                }
+                _ => Err(anyhow!(
+                    "To many slices! Got idx: {}, but only have: {}",
+                    idx,
+                    self.shape().len()
+                )),
+            })
+            .collect::<Result<Vec<Range<u64>>>>()?;
+
+        let origin: zarrs::array::Tensor = self.async_retrieve_array_subset(&ranges).await?;
+        origin.try_into_burn_tensor_data()
     }
     fn get_dim_names(&self) -> Result<Vec<String>> {
-        let mut dims = Vec::default();
-
         let names = match self.attributes().get("_ARRAY_DIMENSIONS") {
             Some(serde_json::Value::Array(names)) => names,
             _ => return Err(anyhow!("No dims found")),
         };
 
-        for name in names {
-            if let serde_json::Value::String(name) = name {
-                dims.push(name.clone());
-            }
-        }
+        let dims = names
+            .iter()
+            .filter_map(|name| serde_json::from_value(name.clone()).ok())
+            .collect();
 
         Ok(dims)
     }

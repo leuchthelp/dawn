@@ -1,4 +1,4 @@
-use std::{cmp::min, sync::Arc};
+use std::{cmp::min, ops::RangeFull, sync::Arc};
 
 use anyhow::{Result, anyhow};
 use async_trait::async_trait;
@@ -19,8 +19,8 @@ pub enum VariableType {
 impl VariableType {
     pub async fn retrieve_tensor(&mut self) -> Result<burn::tensor::TensorData> {
         match self {
-            VariableType::Default(data) => data.retrieve_tensor().await,
-            VariableType::Time(data) => data.retrieve_tensor().await,
+            VariableType::Default(data) => data.retrieve_tensor(slice).await,
+            VariableType::Time(data) => data.retrieve_tensor(slice).await,
         }
     }
 }
@@ -55,7 +55,7 @@ impl NewVariable for Variable {
             var: None,
             metadata: None,
             path,
-            addon: None
+            addon: None,
         })
     }
 }
@@ -89,7 +89,7 @@ impl VariableTrait for Variable {
     }
     async fn retrieve_tensor(&mut self) -> Result<burn::tensor::TensorData> {
         match self.get_or_init_var().await {
-            Ok(var) => var.retrieve_tensor().await,
+            Ok(var) => var.retrieve_tensor(slice).await,
             Err(err) => Err(anyhow!("Could not retrieve tensor: {}", err)),
         }
     }
@@ -103,7 +103,7 @@ impl VariableTrait for Variable {
 
 #[async_trait]
 pub trait TimeVariableTrait: DynClone + VariableTrait {
-    async fn present(&mut self) -> Result<Vec<jiff::civil::DateTime>>;
+    async fn present(&mut self, slice: &Vec<RangeFull>) -> Result<Vec<jiff::civil::DateTime>>;
 }
 
 clone_trait_object!(TimeVariableTrait);
@@ -153,6 +153,10 @@ impl VariableTrait for TimeVariable {
     async fn retrieve_dim_tensor(&mut self, path: &String) -> Result<burn::tensor::TensorData> {
         self.var.retrieve_dim_tensor(path).await
     }
+}
+
+pub enum Presentable {
+    Time(Vec<jiff::civil::DateTime>),
 }
 
 #[async_trait]

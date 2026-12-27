@@ -13,7 +13,7 @@ cdshealpix.workspace = true
 colorgrad.workspace = true
 dawn-core.workspace = true
 dyn-clone.workspace = true
-flutter_rust_bridge.workspace = true
+flutter_rust_bridge = "=2.14.0-beta.2"
 futures.workspace = true
 geo-types.workspace = true
 image.workspace = true
