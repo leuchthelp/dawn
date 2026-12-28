@@ -1,6 +1,7 @@
 use std::{
     collections::HashMap,
-    ops::{Bound, Range, RangeBounds, RangeFrom, RangeInclusive},
+    fmt::Debug,
+    ops::{Bound, Range, RangeBounds, RangeFrom, RangeFull, RangeInclusive, Sub},
 };
 
 use anyhow::{Result, anyhow};
@@ -22,40 +23,66 @@ where
     RangeToInc(RangeInclusive<T>),
 }
 
-pub trait IntoRange {
-    type Number: Clone;
-    fn try_into_range(self, end: Self::Number) -> Result<Range<Self::Number>>;
+pub trait IntoRange<T>
+where
+    T: Clone,
+{
+    fn try_into_range(&self, end: T) -> Result<Range<T>>;
 }
 
-impl IntoRange for RangeImpl<u64> {
-    type Number = u64;
-
-    fn try_into_range(self, end: Self::Number) -> Result<Range<Self::Number>> {
+impl<T> IntoRange<T> for (Bound<T>, Bound<T>)
+where
+    T: Debug + Clone + Default + Sub<Output = T>,
+{
+    fn try_into_range(&self, end: T) -> Result<Range<T>> {
         match self {
-            RangeImpl::Range(range) => Ok(range),
-            RangeImpl::RangeFrom(range) => {
-                let start = match range.start_bound() {
-                    Bound::Included(val) => val.clone(),
-                    _ => return Err(anyhow!("Somehow received unexpected bound.")),
-                };
-
-                Ok(Range { start, end })
-            }
-            RangeImpl::RangeFull => Ok(Range { start: 0, end }),
-            RangeImpl::RangeToInc(range) => {
-                let start = match range.start_bound() {
-                    Bound::Included(val) => val.clone(),
-                    _ => return Err(anyhow!("Somehow received unexpected bound.")),
-                };
-
-                let end = match range.end_bound() {
-                    Bound::Included(val) => val.clone(),
-                    _ => return Err(anyhow!("Somehow received unexpected bound.")),
-                };
-
-                Ok(Range { start, end })
-            }
+            (Bound::Unbounded, Bound::Unbounded) => Ok(Range {
+                start: T::default(),
+                end,
+            }),
+            (Bound::Included(start), Bound::Unbounded) => Ok(Range {
+                start: start.clone(),
+                end,
+            }),
+            (Bound::Unbounded, Bound::Included(end)) => Ok(Range {
+                start: T::default(),
+                end: end.clone(),
+            }),
+            (Bound::Excluded(start), Bound::Unbounded) => Ok(Range {
+                start: start.clone(),
+                end,
+            }),
+            (Bound::Unbounded, Bound::Excluded(end)) => Ok(Range {
+                start: T::default(),
+                end: end.clone(),
+            }),
+            _ => Err(anyhow!("IntoRange not implement for {:#?}", self)),
         }
+    }
+}
+
+pub trait IntoBound<T>: Send + Sync
+where
+    T: Clone,
+{
+    fn into_bound(&self) -> (Bound<T>, Bound<T>);
+}
+
+impl<T> IntoBound<T> for Range<T>
+where
+    T: Clone + Send + Sync,
+{
+    fn into_bound(&self) -> (Bound<T>, Bound<T>) {
+        (self.start_bound().cloned(), self.end_bound().cloned())
+    }
+}
+
+impl<T> IntoBound<T> for RangeFull
+where
+    T: Clone,
+{
+    fn into_bound(&self) -> (Bound<T>, Bound<T>) {
+        (self.start_bound().cloned(), self.end_bound().cloned())
     }
 }
 
@@ -63,7 +90,7 @@ impl IntoRange for RangeImpl<u64> {
 pub trait DimsTrait: Sync + Send {
     async fn retrieve_tensor(
         &self,
-        slice: &Vec<RangeImpl<u64>>,
+        slice: &Vec<&dyn IntoBound<u64>>,
     ) -> Result<burn::tensor::TensorData>;
     fn get_dim_names(&self) -> Result<Vec<String>>;
     fn alt_start(&self) -> Result<DateTime> {

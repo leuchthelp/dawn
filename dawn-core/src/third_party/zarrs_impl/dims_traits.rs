@@ -6,20 +6,20 @@ use zarrs::{array::Array, storage::AsyncReadableListableStorageTraits};
 
 use crate::{
     convert::IntoBurnTensor,
-    dims::{DimsTrait, IntoRange, RangeImpl},
+    dims::{DimsTrait, IntoBound, IntoRange},
 };
 
 #[async_trait]
 impl DimsTrait for Array<dyn AsyncReadableListableStorageTraits> {
     async fn retrieve_tensor(
         &self,
-        slice: &Vec<RangeImpl<u64>>,
+        slice: &Vec<&dyn IntoBound<u64>>,
     ) -> Result<burn::tensor::TensorData> {
         let ranges = slice
             .iter()
             .enumerate()
             .map(|(idx, slice)| match self.shape().get(idx) {
-                Some(total_len) => slice.clone().try_into_range(*total_len),
+                Some(total_len) => slice.into_bound().try_into_range(*total_len),
                 _ => Err(anyhow!(
                     "To many slices! Got idx: {}, but only have: {}",
                     idx,
