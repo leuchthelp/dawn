@@ -19,7 +19,7 @@ pub enum VariableType {
 impl VariableType {
     pub async fn retrieve_tensor(
         &mut self,
-        slice: &Vec<RangeImpl>,
+        slice: &Vec<RangeImpl<u64>>,
     ) -> Result<burn::tensor::TensorData> {
         match self {
             VariableType::Default(data) => data.retrieve_tensor(slice).await,
@@ -36,8 +36,10 @@ pub trait NewVariable: Sized {
 pub trait VariableTrait: DynClone + Send + Sync {
     async fn get_or_init_metadata(&mut self) -> Result<&mut MetaData>;
     async fn get_or_init_var(&mut self) -> Result<&Arc<dyn DimsTrait>>;
-    async fn retrieve_tensor(&mut self, slice: &Vec<RangeImpl>)
-    -> Result<burn::tensor::TensorData>;
+    async fn retrieve_tensor(
+        &mut self,
+        slice: &Vec<RangeImpl<u64>>,
+    ) -> Result<burn::tensor::TensorData>;
     async fn retrieve_dim_tensor(&mut self, name: &String) -> Result<burn::tensor::TensorData>;
 }
 
@@ -93,7 +95,7 @@ impl VariableTrait for Variable {
     }
     async fn retrieve_tensor(
         &mut self,
-        slice: &Vec<RangeImpl>,
+        slice: &Vec<RangeImpl<u64>>,
     ) -> Result<burn::tensor::TensorData> {
         match self.get_or_init_var().await {
             Ok(var) => var.retrieve_tensor(slice).await,
@@ -110,7 +112,7 @@ impl VariableTrait for Variable {
 
 #[async_trait]
 pub trait TimeVariableTrait: DynClone + VariableTrait {
-    async fn present(&mut self, slice: &Vec<RangeImpl>) -> Result<Vec<jiff::civil::DateTime>>;
+    async fn present(&mut self, slice: &Vec<RangeImpl<u64>>) -> Result<Vec<jiff::civil::DateTime>>;
 }
 
 clone_trait_object!(TimeVariableTrait);
@@ -124,7 +126,7 @@ pub struct TimeVariable {
 
 #[async_trait]
 impl TimeVariableTrait for TimeVariable {
-    async fn present(&mut self, slice: &Vec<RangeImpl>) -> Result<Vec<jiff::civil::DateTime>> {
+    async fn present(&mut self, slice: &Vec<RangeImpl<u64>>) -> Result<Vec<jiff::civil::DateTime>> {
         let data = self.var.retrieve_tensor(slice).await?;
         let tmp = data.iter().map(|entry: u64| {
             self.start + jiff::SignedDuration::from_hours(entry.try_into().unwrap())
@@ -156,7 +158,7 @@ impl VariableTrait for TimeVariable {
     }
     async fn retrieve_tensor(
         &mut self,
-        slice: &Vec<RangeImpl>,
+        slice: &Vec<RangeImpl<u64>>,
     ) -> Result<burn::tensor::TensorData> {
         self.var.retrieve_tensor(slice).await
     }
@@ -174,7 +176,7 @@ pub trait AddonTrait {
     async fn present(
         &self,
         var: &mut impl VariableTrait,
-        slice: &Vec<RangeImpl>,
+        slice: &Vec<RangeImpl<u64>>,
     ) -> Result<Vec<jiff::civil::DateTime>>;
 }
 
@@ -189,7 +191,7 @@ impl AddonTrait for TimeAddon {
     async fn present(
         &self,
         var: &mut impl VariableTrait,
-        slice: &Vec<RangeImpl>,
+        slice: &Vec<RangeImpl<u64>>,
     ) -> Result<Vec<jiff::civil::DateTime>> {
         let data = var.retrieve_tensor(slice).await?;
         let tmp = data

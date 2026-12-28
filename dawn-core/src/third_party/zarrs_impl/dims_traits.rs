@@ -6,44 +6,20 @@ use zarrs::{array::Array, storage::AsyncReadableListableStorageTraits};
 
 use crate::{
     convert::IntoBurnTensor,
-    dims::{DimsTrait, RangeImpl},
+    dims::{DimsTrait, IntoRange, RangeImpl},
 };
 
 #[async_trait]
 impl DimsTrait for Array<dyn AsyncReadableListableStorageTraits> {
-    async fn retrieve_tensor(&self, slice: &Vec<RangeImpl>) -> Result<burn::tensor::TensorData> {
-        match self {
-            RangeImpl::Range(range) => Ok(range),
-            RangeImpl::RangeFrom(range) => {},
-            RangeImpl::RangeFull => {
-                let start = range.;  
-                let end = ;
-
-                Ok(Range {start, end})
-            }
-            
-        }
-        
+    async fn retrieve_tensor(
+        &self,
+        slice: &Vec<RangeImpl<u64>>,
+    ) -> Result<burn::tensor::TensorData> {
         let ranges = slice
             .iter()
             .enumerate()
             .map(|(idx, slice)| match self.shape().get(idx) {
-                Some(total_len) => {
-                    let start: &u64 = match slice {
-                        Bound::Unbounded => total_len,
-                        Bound::Included(req_len) | Bound::Excluded(req_len) => req_len,
-                    };
-
-                    let end: &u64 = match <RangeFull as RangeBounds<u64>>::end_bound(slice) {
-                        Bound::Unbounded => total_len,
-                        Bound::Included(req_len) | Bound::Excluded(req_len) => req_len,
-                    };
-
-                    Ok(Range {
-                        start: start.clone(),
-                        end: end.clone(),
-                    })
-                }
+                Some(total_len) => slice.clone().try_into_range(*total_len),
                 _ => Err(anyhow!(
                     "To many slices! Got idx: {}, but only have: {}",
                     idx,

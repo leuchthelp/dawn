@@ -3,7 +3,10 @@ use std::sync::Arc;
 use anyhow::Result;
 use burn::Tensor;
 use colorgrad::Gradient;
-use dawn_core::variable::{NewVariable, Variable, VariableTrait};
+use dawn_core::{
+    dims::RangeImpl,
+    variable::{NewVariable, Variable, VariableTrait},
+};
 use image::{DynamicImage, EncodableLayout};
 use opendal::{Operator, services::Gcs};
 use zarrs::storage::AsyncReadableListableStorage;
@@ -34,7 +37,12 @@ pub async fn gen_texture() -> Result<Vec<u8>> {
 
     let mut var = Variable::new(Arc::new(store.clone()), "temperature".to_string())?;
     let tensor_data = var
-        .retrieve_tensor(&vec![1_000_004..=1_000_005, 36..37, 0..721, 0..1440])
+        .retrieve_tensor(&vec![
+            RangeImpl::RangeToInc(1_000_004..=1_000_005),
+            RangeImpl::Range(36..37),
+            RangeImpl::RangeFull,
+            RangeImpl::RangeFull,
+        ])
         .await?;
 
     let tensor: Tensor<4> = tensor_data.try_into()?;
