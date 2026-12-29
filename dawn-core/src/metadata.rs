@@ -1,7 +1,7 @@
 use anyhow::{Result, anyhow};
 use async_trait::async_trait;
 
-use crate::dims::Dims;
+use crate::{dims::Dims, variable::VariableTrait};
 
 #[async_trait]
 pub trait ProvideMetaDataTrait {

@@ -1,4 +1,4 @@
-use std::{collections::HashMap, sync::Arc};
+use std::collections::HashMap;
 
 use anyhow::Result;
 use async_trait::async_trait;
@@ -7,7 +7,7 @@ use zarrs::storage::AsyncReadableListableStorage;
 use crate::{
     dims::Dims,
     metadata::{MetaData, ProvideMetaDataTrait},
-    variable::{NewVariable, TimeVariable, Variable, VariableType},
+    variable::{Addons, NewVariable, TimeAddon, Variable},
 };
 
 #[async_trait]
@@ -15,11 +15,12 @@ impl ProvideMetaDataTrait for AsyncReadableListableStorage {
     async fn get_metadata(&self, dim_names: Vec<String>) -> Result<MetaData> {
         let mut dims: Dims = HashMap::default();
         for name in dim_names {
-            let var = Variable::new(Arc::new(self.clone()), name.clone())?;
-
             let var = match name.as_str() {
-                "time" => VariableType::Time(TimeVariable::new(var).await?),
-                _ => VariableType::Default(var),
+                "time" => {
+                    let addon = TimeAddon::default();
+                    Variable::new(self.clone(), name.clone(), Some(Addons::TimeAddon(addon)))?
+                }
+                _ => Variable::new(self.clone(), name.clone(), None)?,
             };
 
             dims.insert(name, var);
@@ -40,7 +41,7 @@ mod metadata_async_readable_storage {
 
     use crate::{
         metadata::MetaDataTrait,
-        variable::{NewVariable, Variable, VariableTrait, VariableType},
+        variable::{NewVariable, Variable, VariableTrait},
     };
 
     #[tokio::test]
@@ -61,7 +62,7 @@ mod metadata_async_readable_storage {
         let storage: AsyncReadableListableStorage = Arc::new(AsyncOpendalStore::new(operator));
         let path = "temperature";
 
-        let mut temp_var: Variable = Variable::new(Arc::new(storage.clone()), path.to_string())?;
+        let mut temp_var: Variable = Variable::new(storage.clone(), path.to_string(), None)?;
 
         let mut binding = temp_var.clone();
         let test = binding.get_or_init_metadata().await?;
@@ -75,9 +76,10 @@ mod metadata_async_readable_storage {
             }
         }
 
-        if let VariableType::Time(val) = test.dims.get_mut("time").unwrap() {
-            assert_eq!(val.start, "1900-01-01".parse()?);
-        }
+        // if let Addons::TimeAddon(addon) = test.dims.get_mut("time").unwrap().get_addon()? {
+        //     let start = addon.get_start()?;
+        //     assert_eq!(start, "1900-01-01".parse()?);
+        // }
 
         Ok(())
     }

@@ -10,30 +10,18 @@ use crate::{
     origin::OriginTrait,
 };
 
-#[derive(Clone)]
-pub enum VariableType {
-    Default(Variable),
-    Time(TimeVariable),
-}
-
-impl VariableType {
-    pub async fn retrieve_tensor(
-        &mut self,
-        slice: &Vec<&dyn IntoBound<u64>>,
-    ) -> Result<burn::tensor::TensorData> {
-        match self {
-            VariableType::Default(data) => data.retrieve_tensor(slice).await,
-            VariableType::Time(data) => data.retrieve_tensor(slice).await,
-        }
-    }
-}
-
 pub trait NewVariable: Sized {
-    fn new(origin: Arc<dyn OriginTrait>, path: String) -> Result<Self>;
+    fn new<O: OriginTrait + 'static>(
+        origin: O,
+        path: String,
+        addon: Option<Addons>,
+    ) -> Result<Self>;
 }
 
 #[async_trait]
 pub trait VariableTrait: DynClone + Send + Sync {
+    fn get_origin(&self) -> Arc<dyn OriginTrait>;
+    fn get_addon(&mut self) -> Result<&mut Addons>;
     async fn get_or_init_metadata(&mut self) -> Result<&mut MetaData>;
     async fn get_or_init_var(&mut self) -> Result<&Arc<dyn DimsTrait>>;
     async fn retrieve_tensor(
@@ -51,23 +39,36 @@ pub struct Variable {
     pub(self) var: Option<Arc<dyn DimsTrait>>,
     pub(self) metadata: Option<MetaData>,
     pub(self) path: String,
-    pub(self) addon: Option<Arc<dyn AddonTrait>>,
+    pub(self) addon: Option<Addons>,
 }
 
 impl NewVariable for Variable {
-    fn new(origin: Arc<dyn OriginTrait>, path: String) -> Result<Self> {
+    fn new<O: OriginTrait + 'static>(
+        origin: O,
+        path: String,
+        addon: Option<Addons>,
+    ) -> Result<Self> {
         Ok(Self {
-            origin,
+            origin: Arc::new(origin),
             var: None,
             metadata: None,
             path,
-            addon: None,
+            addon,
         })
     }
 }
 
 #[async_trait]
 impl VariableTrait for Variable {
+    fn get_origin(&self) -> Arc<dyn OriginTrait> {
+        self.origin.clone()
+    }
+    fn get_addon(&mut self) -> Result<&mut Addons> {
+        match &mut self.addon {
+            Some(addon) => Ok(addon),
+            None => Err(anyhow!("No addon figure for this variable.")),
+        }
+    }
     async fn get_or_init_metadata(&mut self) -> Result<&mut MetaData> {
         match self.metadata {
             Some(ref mut metadata) => Ok(metadata),
@@ -110,99 +111,81 @@ impl VariableTrait for Variable {
     }
 }
 
-#[async_trait]
-pub trait TimeVariableTrait: DynClone + VariableTrait {
-    async fn present(
-        &mut self,
-        slice: &Vec<&dyn IntoBound<u64>>,
-    ) -> Result<Vec<jiff::civil::DateTime>>;
+pub enum Presentable {
+    Time(Vec<jiff::civil::DateTime>),
 }
 
-clone_trait_object!(TimeVariableTrait);
+#[async_trait]
+pub trait AddonTrait: DynClone + Send + Sync {
+    async fn init(&mut self, var: &mut Box<dyn VariableTrait>) -> Result<()>;
+    async fn present(
+        &mut self,
+        var: &mut Box<dyn VariableTrait>,
+        slice: &Vec<&dyn IntoBound<u64>>,
+    ) -> Result<Presentable>;
+}
+
+clone_trait_object!(AddonTrait);
 
 #[derive(Clone)]
-pub struct TimeVariable {
-    pub(crate) var: Variable,
-    pub(crate) start: jiff::civil::DateTime,
-    pub(crate) stop: jiff::civil::DateTime,
+pub enum Addons {
+    TimeAddon(TimeAddon),
+}
+
+#[derive(Clone, Default)]
+pub struct TimeAddon {
+    pub(crate) start: Option<jiff::civil::DateTime>,
+    pub(crate) stop: Option<jiff::civil::DateTime>,
 }
 
 #[async_trait]
-impl TimeVariableTrait for TimeVariable {
-    async fn present(
-        &mut self,
-        slice: &Vec<&dyn IntoBound<u64>>,
-    ) -> Result<Vec<jiff::civil::DateTime>> {
-        let data = self.var.retrieve_tensor(slice).await?;
-        let tmp = data.iter().map(|entry: u64| {
-            self.start + jiff::SignedDuration::from_hours(entry.try_into().unwrap())
-        });
-        Ok(tmp.collect())
-    }
-}
+impl AddonTrait for TimeAddon {
+    async fn init(&mut self, var: &mut Box<dyn VariableTrait>) -> Result<()> {
+        let (start, stop) = var.get_origin().valid_from().await?;
 
-impl TimeVariable {
-    pub async fn new(mut var: Variable) -> Result<Self> {
-        let (start, stop) = var.origin.valid_from().await?;
         let inner = var.get_or_init_var().await?;
         let start = match inner.alt_start() {
             Ok(alt_start) => min(alt_start, start),
             Err(_) => start,
         };
 
-        Ok(Self { var, start, stop })
-    }
-}
+        self.start = Some(start);
+        self.stop = Some(stop);
 
-#[async_trait]
-impl VariableTrait for TimeVariable {
-    async fn get_or_init_metadata(&mut self) -> Result<&mut MetaData> {
-        self.var.get_or_init_metadata().await
+        Ok(())
     }
-    async fn get_or_init_var(&mut self) -> Result<&Arc<dyn DimsTrait>> {
-        self.var.get_or_init_var().await
-    }
-    async fn retrieve_tensor(
-        &mut self,
-        slice: &Vec<&dyn IntoBound<u64>>,
-    ) -> Result<burn::tensor::TensorData> {
-        self.var.retrieve_tensor(slice).await
-    }
-    async fn retrieve_dim_tensor(&mut self, path: &String) -> Result<burn::tensor::TensorData> {
-        self.var.retrieve_dim_tensor(path).await
-    }
-}
-
-pub enum Presentable {
-    Time(Vec<jiff::civil::DateTime>),
-}
-
-#[async_trait]
-pub trait AddonTrait: Send + Sync {
     async fn present(
         &mut self,
         var: &mut Box<dyn VariableTrait>,
         slice: &Vec<&dyn IntoBound<u64>>,
-    ) -> Result<Vec<jiff::civil::DateTime>>;
-}
+    ) -> Result<Presentable> {
+        let start = match self.valid_from(var).await {
+            Ok((start, _)) => start,
+            Err(err) => return Err(anyhow!("Could not get valid start time.").context(err)),
+        };
 
-#[derive(Clone, Default)]
-pub struct TimeAddon {
-    pub(crate) start: jiff::civil::DateTime,
-    pub(crate) stop: jiff::civil::DateTime,
-}
-
-#[async_trait]
-impl AddonTrait for TimeAddon {
-    async fn present(
-        &mut self,
-        var: &mut Box<dyn VariableTrait>,
-        slice: &Vec<&dyn IntoBound<u64>>,
-    ) -> Result<Vec<jiff::civil::DateTime>> {
         let data = var.retrieve_tensor(slice).await?;
         let tmp = data
             .iter()
-            .map(|entry: i64| self.start + jiff::SignedDuration::from_hours(entry));
-        Ok(tmp.collect())
+            .map(|entry: i64| start + jiff::SignedDuration::from_hours(entry));
+        Ok(Presentable::Time(tmp.collect()))
+    }
+}
+
+impl TimeAddon {
+    async fn valid_from(
+        &mut self,
+        var: &mut Box<dyn VariableTrait>,
+    ) -> Result<(jiff::civil::DateTime, jiff::civil::DateTime)> {
+        match (self.start, self.stop) {
+            (Some(start), Some(stop)) => Ok((start, stop)),
+            (None, None) => {
+                self.init(var).await?;
+                Ok((self.start.unwrap(), self.stop.unwrap()))
+            }
+            _ => Err(anyhow!(
+                "Some only one value was initialize. This means there is an implementation error."
+            )),
+        }
     }
 }

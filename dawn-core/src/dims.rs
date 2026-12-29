@@ -7,9 +7,9 @@ use anyhow::{Result, anyhow};
 use async_trait::async_trait;
 use jiff::civil::DateTime;
 
-use crate::variable::VariableType;
+use crate::variable::Variable;
 
-pub type Dims = HashMap<String, VariableType>;
+pub type Dims = HashMap<String, Variable>;
 
 pub trait IntoRange<T>
 where
