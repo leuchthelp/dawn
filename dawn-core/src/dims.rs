@@ -1,7 +1,6 @@
 use std::{
     collections::HashMap,
-    fmt::Debug,
-    ops::{Bound, Range, RangeBounds, RangeFrom, RangeFull, RangeInclusive, Sub},
+    ops::{Add, Bound, Range, RangeBounds},
 };
 
 use anyhow::{Result, anyhow};
@@ -12,74 +11,80 @@ use crate::variable::VariableType;
 
 pub type Dims = HashMap<String, VariableType>;
 
-#[derive(Clone)]
-pub enum RangeImpl<T>
-where
-    T: Clone,
-{
-    RangeFull,
-    Range(Range<T>),
-    RangeFrom(RangeFrom<T>),
-    RangeToInc(RangeInclusive<T>),
-}
-
 pub trait IntoRange<T>
 where
-    T: Clone,
+    T: Default + Add<Output = T> + From<u8>,
 {
     fn try_into_range(&self, end: T) -> Result<Range<T>>;
 }
 
 impl<T> IntoRange<T> for (Bound<T>, Bound<T>)
 where
-    T: Debug + Clone + Default + Sub<Output = T>,
+    T: Clone + Default + Add<Output = T> + From<u8>,
 {
     fn try_into_range(&self, end: T) -> Result<Range<T>> {
         match self {
+            // Equivalent to RangeFull
             (Bound::Unbounded, Bound::Unbounded) => Ok(Range {
                 start: T::default(),
                 end,
             }),
+            // Equivalent to RangeFrom
             (Bound::Included(start), Bound::Unbounded) => Ok(Range {
                 start: start.clone(),
                 end,
             }),
+            // Equivalent to RangeToInclusive
             (Bound::Unbounded, Bound::Included(end)) => Ok(Range {
-                start: T::default(),
+                start: T::default() + 1.into(),
                 end: end.clone(),
             }),
             (Bound::Excluded(start), Bound::Unbounded) => Ok(Range {
-                start: start.clone(),
+                start: start.clone() + 1.into(),
                 end,
             }),
+            // Equivalent to RangeTo
             (Bound::Unbounded, Bound::Excluded(end)) => Ok(Range {
                 start: T::default(),
                 end: end.clone(),
             }),
-            _ => Err(anyhow!("IntoRange not implement for {:#?}", self)),
+            // Equivalent to RangeInclusive
+            (Bound::Included(start), Bound::Included(end)) => Ok(Range {
+                start: start.clone(),
+                end: end.clone() + 1.into(),
+            }),
+            // Equivalent to RangeBetween if it would exist
+            (Bound::Excluded(start), Bound::Excluded(end)) => Ok(Range {
+                start: start.clone() + 1.into(),
+                end: end.clone(),
+            }),
+            // Equivalent to Range
+            (Bound::Included(start), Bound::Excluded(end)) => Ok(Range {
+                start: start.clone(),
+                end: end.clone(),
+            }),
+            // Equivalent to RangeReversed if it would exist
+            (Bound::Excluded(start), Bound::Included(end)) => Ok(Range {
+                start: start.clone() + 1.into(),
+                end: end.clone(),
+            }),
         }
     }
 }
 
+// IntoBounds placeholder trait until std's IntoBounds becomes stable: https://github.com/rust-lang/rust/issues/136903
+// Might have to use this forever anyway as IntoBounds won't be dyn compatible
 pub trait IntoBound<T>: Send + Sync
 where
-    T: Clone,
+    T: Send + Sync,
 {
     fn into_bound(&self) -> (Bound<T>, Bound<T>);
 }
 
-impl<T> IntoBound<T> for Range<T>
+impl<T, U: RangeBounds<T>> IntoBound<T> for U
 where
     T: Clone + Send + Sync,
-{
-    fn into_bound(&self) -> (Bound<T>, Bound<T>) {
-        (self.start_bound().cloned(), self.end_bound().cloned())
-    }
-}
-
-impl<T> IntoBound<T> for RangeFull
-where
-    T: Clone,
+    U: Send + Sync,
 {
     fn into_bound(&self) -> (Bound<T>, Bound<T>) {
         (self.start_bound().cloned(), self.end_bound().cloned())
