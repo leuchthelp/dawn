@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::{collections::HashMap, sync::Arc};
 
 use anyhow::Result;
 use async_trait::async_trait;
@@ -15,7 +15,7 @@ impl ProvideMetaDataTrait for AsyncReadableListableStorage {
     async fn get_metadata(&self, dim_names: Vec<String>) -> Result<MetaData> {
         let mut dims: Dims = HashMap::default();
         for name in dim_names {
-            dims.insert(name.clone(), Variable::new(self.clone(), name)?);
+            dims.insert(name.clone(), Variable::new(Arc::new(self.clone()), name)?);
         }
 
         Ok(MetaData { dims })
@@ -27,7 +27,7 @@ impl ProvideMetaDataTrait for AsyncReadableStorage {
     async fn get_metadata(&self, dim_names: Vec<String>) -> Result<MetaData> {
         let mut dims: Dims = HashMap::default();
         for name in dim_names {
-            dims.insert(name.clone(), Variable::new(self.clone(), name)?);
+            dims.insert(name.clone(), Variable::new(Arc::new(self.clone()), name)?);
         }
 
         Ok(MetaData { dims })
@@ -67,7 +67,7 @@ mod metadata_async_readable_storage {
         let storage: AsyncReadableListableStorage = Arc::new(AsyncOpendalStore::new(operator));
         let path = "temperature";
 
-        let mut temp_var: Variable = Variable::new(storage.clone(), path.to_string())?;
+        let mut temp_var: Variable = Variable::new(Arc::new(storage.clone()), path.to_string())?;
 
         let mut binding = temp_var.clone();
         let test = binding.get_or_init_metadata().await?;

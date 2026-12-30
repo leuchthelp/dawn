@@ -11,10 +11,3 @@ pub trait OriginTrait: ProvideMetaDataTrait + Send + Sync {
     async fn async_open(&self, path: &String) -> Result<Arc<dyn DimsTrait>>;
     async fn valid_from(&self) -> Result<(DateTime, DateTime)>;
 }
-
-pub trait TryIntoOrigin<O>
-where
-    O: OriginTrait,
-{
-    fn try_into_origin(self) -> Result<O>;
-}

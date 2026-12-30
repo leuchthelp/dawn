@@ -11,7 +11,7 @@ use crate::{
 };
 
 pub trait NewVariable: Sized {
-    fn new<O: OriginTrait + 'static>(origin: O, path: String) -> Result<Self>;
+    fn new(origin: Arc<dyn OriginTrait>, path: String) -> Result<Self>;
 }
 
 #[async_trait]
@@ -37,9 +37,9 @@ pub struct Variable {
 }
 
 impl NewVariable for Variable {
-    fn new<O: OriginTrait + 'static>(origin: O, path: String) -> Result<Self> {
+    fn new(origin: Arc<dyn OriginTrait>, path: String) -> Result<Self> {
         Ok(Self {
-            origin: Arc::new(origin),
+            origin,
             var: None,
             metadata: None,
             path,
@@ -94,15 +94,7 @@ impl VariableTrait for Variable {
     }
 }
 
-pub trait TryIntoVariable {
-    fn try_into_variable(self, path: String) -> Result<Variable>;
-}
-
-impl<O> TryIntoVariable for O
-where
-    O: OriginTrait + 'static,
-{
-    fn try_into_variable(self, path: String) -> Result<Variable> {
-        Variable::new(self, path)
-    }
+#[non_exhaustive]
+pub enum Providers {
+    Bucket { bucket: String, root: String },
 }
