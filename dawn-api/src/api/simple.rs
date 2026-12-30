@@ -1,12 +1,15 @@
 use std::sync::Arc;
 
-use anyhow::Result;
+use anyhow::{Result, anyhow};
 use burn::Tensor;
 use colorgrad::Gradient;
-use dawn_core::variable::{NewVariable, Variable, VariableTrait};
+use dawn_core::{
+    origin::{OriginTrait, TryIntoOrigin},
+    variable::{NewVariable, TryIntoVariable, Variable, VariableTrait},
+};
 use image::{DynamicImage, EncodableLayout};
 use opendal::{Operator, services::Gcs};
-use zarrs::storage::AsyncReadableListableStorage;
+use zarrs::storage::{AsyncReadableListableStorage, AsyncReadableStorage};
 use zarrs_opendal::AsyncOpendalStore;
 
 #[flutter_rust_bridge::frb(init)]
@@ -22,17 +25,39 @@ fn norm<const D: usize>(t: Tensor<D>) -> Tensor<D> {
     t.sub_scalar(min).div_scalar(max - min)
 }
 
+#[non_exhaustive]
+pub enum Providers {
+    Bucket { bucket: String, root: String },
+}
+
+impl TryIntoOrigin for Providers {
+    type Ty = AsyncReadableListableStorage;
+
+    fn try_into_origin(self) -> Result<Self::Ty> {
+        match self {
+            Providers::Bucket { bucket, root } => {
+                let builder = Gcs::default().bucket(&bucket).root(&root).skip_signature();
+
+                let operator = Operator::new(builder)?;
+                Ok(Arc::new(AsyncOpendalStore::new(operator)))
+            }
+        }
+    }
+}
+
+impl TryIntoVariable for Providers {
+    fn try_into_variable(self, path: String) -> Result<Variable> {
+        self.try_into_origin()?.try_into_variable(path)
+    }
+}
+
 pub async fn gen_texture() -> Result<Vec<u8>> {
-    let builder = Gcs::default()
-        .bucket("gcp-public-data-arco-era5")
-        .root("/ar/full_37-1h-0p25deg-chunk-1.zarr-v3")
-        .skip_signature();
+    let bucket = Providers::Bucket {
+        bucket: "gcp-public-data-arco-era5".to_string(),
+        root: "/ar/full_37-1h-0p25deg-chunk-1.zarr-v3".to_string(),
+    };
 
-    let operator = Operator::new(builder)?;
-
-    let store: AsyncReadableListableStorage = Arc::new(AsyncOpendalStore::new(operator));
-
-    let mut var = Variable::new(store.clone(), "temperature".to_string())?;
+    let mut var = bucket.try_into_variable("temperature".to_string())?;
     let tensor_data = var
         .retrieve_tensor(&vec![&(1_000_004..1_000_005), &(36..37), &(..), &(..)])
         .await?;

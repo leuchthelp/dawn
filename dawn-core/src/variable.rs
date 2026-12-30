@@ -93,3 +93,16 @@ impl VariableTrait for Variable {
         }
     }
 }
+
+pub trait TryIntoVariable {
+    fn try_into_variable(self, path: String) -> Result<Variable>;
+}
+
+impl<O> TryIntoVariable for O
+where
+    O: OriginTrait + 'static,
+{
+    fn try_into_variable(self, path: String) -> Result<Variable> {
+        Variable::new(self, path)
+    }
+}

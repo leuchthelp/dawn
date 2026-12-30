@@ -2,17 +2,19 @@ use std::cmp::min;
 
 use anyhow::{Result, anyhow};
 use async_trait::async_trait;
-use dyn_clone::clone_trait_object;
+use dyn_clone::{DynClone, clone_trait_object};
 
 use crate::{
     dims::IntoBound,
     variable::{Variable, VariableTrait},
 };
 
+#[non_exhaustive]
 pub enum Presentable {
     Time(Vec<jiff::civil::DateTime>),
 }
 
+#[non_exhaustive]
 #[derive(Clone)]
 pub enum Addons {
     Time(TimeAddon),
@@ -42,13 +44,13 @@ impl Into<Variable> for Addons {
 }
 
 #[async_trait]
-pub trait AddonTrait: VariableTrait {
+pub trait AddonTrait: DynClone + Send + Sync {
     async fn present(&mut self, slice: &Vec<&dyn IntoBound<u64>>) -> Result<Presentable>;
 }
 
 clone_trait_object!(AddonTrait);
 
-#[derive(Clone, VariableTrait)]
+#[derive(Clone)]
 pub struct TimeAddon {
     pub(self) var: Variable,
     pub(self) start: Option<jiff::civil::DateTime>,
