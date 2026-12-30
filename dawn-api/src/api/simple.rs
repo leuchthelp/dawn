@@ -32,7 +32,7 @@ pub async fn gen_texture() -> Result<Vec<u8>> {
 
     let store: AsyncReadableListableStorage = Arc::new(AsyncOpendalStore::new(operator));
 
-    let mut var = Variable::new(store.clone(), "temperature".to_string(), None)?;
+    let mut var = Variable::new(store.clone(), "temperature".to_string())?;
     let tensor_data = var
         .retrieve_tensor(&vec![&(1_000_004..1_000_005), &(36..37), &(..), &(..)])
         .await?;

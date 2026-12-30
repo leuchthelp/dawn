@@ -28,7 +28,6 @@ impl DimsTrait for Array<dyn AsyncReadableListableStorageTraits> {
             })
             .collect::<Result<Vec<Range<u64>>>>()?;
 
-        println!("ranges: {:#?}", ranges);
         let origin: zarrs::array::Tensor = self.async_retrieve_array_subset(&ranges).await?;
         origin.try_into_burn_tensor_data()
     }

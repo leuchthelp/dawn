@@ -4162,9 +4162,9 @@ dependencies = [
 
 [[package]]
 name = "hi_sparse_bitset"
-version = "0.10.1"
+version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fb8a7625116f5eeb2e06b2632e282edc41c74bfbc4e16bdcdb5ad16421c1075f"
+checksum = "46d3dfdf0a9c3189b265070d8b0ec5b879c297f4d09c93b6eddbe33598ba07d5"
 dependencies = [
  "wide",
 ]
@@ -6580,7 +6580,7 @@ dependencies = [
  "downcast-rs",
  "dyn-clone",
  "hashbrown 0.17.2",
- "hi_sparse_bitset 0.10.1",
+ "hi_sparse_bitset 0.11.0",
  "indexmap",
  "inventory",
  "linkme",
