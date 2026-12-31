@@ -101,3 +101,13 @@ impl VariableTrait for Variable {
 pub enum Providers {
     Bucket { bucket: String, root: String },
 }
+
+pub trait TryIntoVariable {
+    fn try_into_variable(self, path: String) -> Result<Variable>;
+}
+
+impl TryIntoVariable for Origin {
+    fn try_into_variable(self, path: String) -> Result<Variable> {
+        Variable::new(self, path)
+    }
+}

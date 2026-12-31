@@ -1,8 +1,12 @@
 use anyhow::Result;
 use burn::Tensor;
 use colorgrad::Gradient;
-use dawn_core::variable::{Providers, VariableTrait};
+use dawn_core::{
+    Backends, TryIntoOrigin,
+    variable::{Origin, Providers, TryIntoVariable, VariableTrait},
+};
 use image::{DynamicImage, EncodableLayout};
+use strum::IntoEnumIterator;
 
 #[flutter_rust_bridge::frb(init)]
 pub fn init_app() {
@@ -23,7 +27,10 @@ pub async fn gen_texture() -> Result<Vec<u8>> {
         root: "/ar/full_37-1h-0p25deg-chunk-1.zarr-v3".to_string(),
     };
 
-    let mut var = bucket.try_into_variable("temperature".to_string())?;
+    let test: Backends = Backends::iter().next().unwrap();
+    let tmp: Origin = test.try_into_origin(bucket)?;
+
+    let mut var = tmp.try_into_variable("temperature".to_string())?;
     let tensor_data = var
         .retrieve_tensor(&vec![&(1_000_004..1_000_005), &(36..37), &(..), &(..)])
         .await?;
