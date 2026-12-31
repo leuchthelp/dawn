@@ -7,7 +7,16 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `norm`
+// These functions are ignored because they are not marked as `pub`: `norm`, `select_backend`
 
 Future<Uint8List> genTexture() =>
     RustLib.instance.api.crateApiSimpleGenTexture();
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<BackendAPI>>
+abstract class BackendApi implements RustOpaqueInterface {
+  Future<List<String>> getBackends();
+
+  // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
+  static Future<BackendApi> newInstance() =>
+      RustLib.instance.api.crateApiSimpleBackendApiNew();
+}

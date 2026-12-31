@@ -1,17 +1,20 @@
 use std::sync::Arc;
 
 use anyhow::Result;
-use strum::EnumIter;
+use strum::{Display, EnumIter, EnumString, VariantNames};
 use zarrs::storage::{AsyncReadableListableStorage, AsyncReadableStorage};
 
-use crate::{TryIntoOrigin, variable::{Origin, Providers}};
+use crate::{
+    TryIntoOrigin,
+    variable::{Origin, Providers},
+};
 
 pub mod convert_traits;
 pub mod dims_traits;
 pub mod metadata_traits;
 pub mod origin_traits;
 
-#[derive(Default, EnumIter)]
+#[derive(Debug, Default, EnumIter, EnumString, Display, VariantNames)]
 pub enum ZarrBackends {
     #[default]
     AsyncReadableListable,
