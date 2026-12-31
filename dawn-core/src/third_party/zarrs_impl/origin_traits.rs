@@ -11,11 +11,14 @@ use zarrs::{
 };
 use zarrs_opendal::AsyncOpendalStore;
 
-use crate::{dims::DimsTrait, origin::OriginTrait, variable::Providers};
+use crate::{
+    origin::OriginTrait,
+    variable::{Data, Providers},
+};
 
 #[async_trait]
 impl OriginTrait for AsyncReadableListableStorage {
-    async fn async_open(&self, path: &String) -> Result<Arc<dyn DimsTrait>> {
+    async fn async_open(&self, path: &String) -> Result<Data> {
         Ok(Arc::new(
             Array::async_open(self.clone(), &format!("/{}", path))
                 .await?
@@ -54,7 +57,7 @@ impl TryInto<AsyncReadableListableStorage> for Providers {
 
 #[async_trait]
 impl OriginTrait for AsyncReadableStorage {
-    async fn async_open(&self, path: &String) -> Result<Arc<dyn DimsTrait>> {
+    async fn async_open(&self, path: &String) -> Result<Data> {
         Ok(Arc::new(
             Array::async_open(self.clone(), &format!("/{}", path))
                 .await?

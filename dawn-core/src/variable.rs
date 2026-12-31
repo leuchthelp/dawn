@@ -10,15 +10,18 @@ use crate::{
     origin::OriginTrait,
 };
 
+pub type Origin = Arc<dyn OriginTrait>;
+pub type Data = Arc<dyn DimsTrait>;
+
 pub trait NewVariable: Sized {
-    fn new(origin: Arc<dyn OriginTrait>, path: String) -> Result<Self>;
+    fn new(origin: Origin, path: String) -> Result<Self>;
 }
 
 #[async_trait]
 pub trait VariableTrait: DynClone + Send + Sync {
-    fn get_origin(&self) -> Arc<dyn OriginTrait>;
+    fn get_origin(&self) -> Origin;
     async fn get_or_init_metadata(&mut self) -> Result<&mut MetaData>;
-    async fn get_or_init_var(&mut self) -> Result<&Arc<dyn DimsTrait>>;
+    async fn get_or_init_var(&mut self) -> Result<&Data>;
     async fn retrieve_tensor(
         &mut self,
         slice: &Vec<&dyn IntoBound<u64>>,
@@ -30,14 +33,14 @@ clone_trait_object!(VariableTrait);
 
 #[derive(Clone)]
 pub struct Variable {
-    pub(self) origin: Arc<dyn OriginTrait>,
-    pub(self) var: Option<Arc<dyn DimsTrait>>,
+    pub(self) origin: Origin,
+    pub(self) var: Option<Data>,
     pub(self) metadata: Option<MetaData>,
     pub(crate) path: String,
 }
 
 impl NewVariable for Variable {
-    fn new(origin: Arc<dyn OriginTrait>, path: String) -> Result<Self> {
+    fn new(origin: Origin, path: String) -> Result<Self> {
         Ok(Self {
             origin,
             var: None,
@@ -49,7 +52,7 @@ impl NewVariable for Variable {
 
 #[async_trait]
 impl VariableTrait for Variable {
-    fn get_origin(&self) -> Arc<dyn OriginTrait> {
+    fn get_origin(&self) -> Origin {
         self.origin.clone()
     }
     async fn get_or_init_metadata(&mut self) -> Result<&mut MetaData> {
@@ -67,7 +70,7 @@ impl VariableTrait for Variable {
             },
         }
     }
-    async fn get_or_init_var(&mut self) -> Result<&Arc<dyn DimsTrait>> {
+    async fn get_or_init_var(&mut self) -> Result<&Data> {
         match self.var {
             Some(ref var) => Ok(var),
             None => {
