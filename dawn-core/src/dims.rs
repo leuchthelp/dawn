@@ -1,6 +1,7 @@
 use std::{
     collections::HashMap,
     ops::{Add, Bound, Range, RangeBounds},
+    sync::Arc,
 };
 
 use anyhow::{Result, anyhow};
@@ -90,6 +91,8 @@ where
         (self.start_bound().cloned(), self.end_bound().cloned())
     }
 }
+
+pub type Data = Arc<dyn DimsTrait>;
 
 #[async_trait]
 pub trait DimsTrait: Sync + Send {

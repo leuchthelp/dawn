@@ -69,7 +69,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.14.0-beta.2';
 
   @override
-  int get rustContentHash => -785971787;
+  int get rustContentHash => 2119560718;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -81,23 +81,37 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
-  Future<List<String>> crateApiSimpleBackendApiGetBackends({
-    required BackendApi that,
+  Future<List<String>> crateApiSimpleStorageRegistryApiGetStorages({
+    required StorageRegistryApi that,
   });
 
-  Future<BackendApi> crateApiSimpleBackendApiNew();
+  Future<StorageRegistryApi> crateApiSimpleStorageRegistryApiNew();
+
+  Future<Storage> crateApiSimpleStorageRegistryApiSelectStorage({
+    required StorageRegistryApi that,
+    required String storage,
+  });
+
+  Future<List<String>> crateApiSimpleStorageGetNested({required Storage that});
 
   Future<Uint8List> crateApiSimpleGenTexture();
 
   Future<void> crateApiSimpleInitApp();
 
+  RustArcIncrementStrongCountFnType get rust_arc_increment_strong_count_Storage;
+
+  RustArcDecrementStrongCountFnType get rust_arc_decrement_strong_count_Storage;
+
+  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_StoragePtr;
+
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_BackendApi;
+  get rust_arc_increment_strong_count_StorageRegistryApi;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_BackendApi;
+  get rust_arc_decrement_strong_count_StorageRegistryApi;
 
-  CrossPlatformFinalizerArg get rust_arc_decrement_strong_count_BackendApiPtr;
+  CrossPlatformFinalizerArg
+  get rust_arc_decrement_strong_count_StorageRegistryApiPtr;
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -109,14 +123,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
-  Future<List<String>> crateApiSimpleBackendApiGetBackends({
-    required BackendApi that,
+  Future<List<String>> crateApiSimpleStorageRegistryApiGetStorages({
+    required StorageRegistryApi that,
   }) {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBackendAPI(
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorageRegistryAPI(
             that,
             serializer,
           );
@@ -131,21 +145,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeSuccessData: sse_decode_list_String,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSimpleBackendApiGetBackendsConstMeta,
+        constMeta: kCrateApiSimpleStorageRegistryApiGetStoragesConstMeta,
         argValues: [that],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSimpleBackendApiGetBackendsConstMeta =>
+  TaskConstMeta get kCrateApiSimpleStorageRegistryApiGetStoragesConstMeta =>
       const TaskConstMeta(
-        debugName: "BackendApi_get_backends",
+        debugName: "StorageRegistryApi_get_storages",
         argNames: ["that"],
       );
 
   @override
-  Future<BackendApi> crateApiSimpleBackendApiNew() {
+  Future<StorageRegistryApi> crateApiSimpleStorageRegistryApiNew() {
     return handler.executeNormal(
       NormalTask(
         callFfi: (port_) {
@@ -159,18 +173,88 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         },
         codec: SseCodec(
           decodeSuccessData:
-              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBackendAPI,
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorageRegistryAPI,
           decodeErrorData: null,
         ),
-        constMeta: kCrateApiSimpleBackendApiNewConstMeta,
+        constMeta: kCrateApiSimpleStorageRegistryApiNewConstMeta,
         argValues: [],
         apiImpl: this,
       ),
     );
   }
 
-  TaskConstMeta get kCrateApiSimpleBackendApiNewConstMeta =>
-      const TaskConstMeta(debugName: "BackendApi_new", argNames: []);
+  TaskConstMeta get kCrateApiSimpleStorageRegistryApiNewConstMeta =>
+      const TaskConstMeta(debugName: "StorageRegistryApi_new", argNames: []);
+
+  @override
+  Future<Storage> crateApiSimpleStorageRegistryApiSelectStorage({
+    required StorageRegistryApi that,
+    required String storage,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorageRegistryAPI(
+            that,
+            serializer,
+          );
+          sse_encode_String(storage, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 3,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData:
+              sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorage,
+          decodeErrorData: sse_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiSimpleStorageRegistryApiSelectStorageConstMeta,
+        argValues: [that, storage],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSimpleStorageRegistryApiSelectStorageConstMeta =>
+      const TaskConstMeta(
+        debugName: "StorageRegistryApi_select_storage",
+        argNames: ["that", "storage"],
+      );
+
+  @override
+  Future<List<String>> crateApiSimpleStorageGetNested({required Storage that}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorage(
+            that,
+            serializer,
+          );
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 4,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_String,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiSimpleStorageGetNestedConstMeta,
+        argValues: [that],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSimpleStorageGetNestedConstMeta =>
+      const TaskConstMeta(debugName: "Storage_get_nested", argNames: ["that"]);
 
   @override
   Future<Uint8List> crateApiSimpleGenTexture() {
@@ -181,7 +265,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 3,
+            funcId: 5,
             port: port_,
           );
         },
@@ -208,7 +292,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 4,
+            funcId: 6,
             port: port_,
           );
         },
@@ -227,12 +311,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "init_app", argNames: []);
 
   RustArcIncrementStrongCountFnType
-  get rust_arc_increment_strong_count_BackendApi => wire
-      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBackendAPI;
+  get rust_arc_increment_strong_count_Storage => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorage;
 
   RustArcDecrementStrongCountFnType
-  get rust_arc_decrement_strong_count_BackendApi => wire
-      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBackendAPI;
+  get rust_arc_decrement_strong_count_Storage => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorage;
+
+  RustArcIncrementStrongCountFnType
+  get rust_arc_increment_strong_count_StorageRegistryApi => wire
+      .rust_arc_increment_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorageRegistryAPI;
+
+  RustArcDecrementStrongCountFnType
+  get rust_arc_decrement_strong_count_StorageRegistryApi => wire
+      .rust_arc_decrement_strong_count_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorageRegistryAPI;
 
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
@@ -241,30 +333,57 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  BackendApi
-  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBackendAPI(
+  Storage
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorage(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return BackendApiImpl.frbInternalDcoDecode(dcoDecodeList(raw));
+    return StorageImpl.frbInternalDcoDecode(dcoDecodeList(raw));
   }
 
   @protected
-  BackendApi
-  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBackendAPI(
+  StorageRegistryApi
+  dco_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorageRegistryAPI(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return BackendApiImpl.frbInternalDcoDecode(dcoDecodeList(raw));
+    return StorageRegistryApiImpl.frbInternalDcoDecode(dcoDecodeList(raw));
   }
 
   @protected
-  BackendApi
-  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBackendAPI(
+  Storage
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorage(
     dynamic raw,
   ) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
-    return BackendApiImpl.frbInternalDcoDecode(dcoDecodeList(raw));
+    return StorageImpl.frbInternalDcoDecode(dcoDecodeList(raw));
+  }
+
+  @protected
+  StorageRegistryApi
+  dco_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorageRegistryAPI(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return StorageRegistryApiImpl.frbInternalDcoDecode(dcoDecodeList(raw));
+  }
+
+  @protected
+  Storage
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorage(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return StorageImpl.frbInternalDcoDecode(dcoDecodeList(raw));
+  }
+
+  @protected
+  StorageRegistryApi
+  dco_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorageRegistryAPI(
+    dynamic raw,
+  ) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return StorageRegistryApiImpl.frbInternalDcoDecode(dcoDecodeList(raw));
   }
 
   @protected
@@ -311,36 +430,72 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  BackendApi
-  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBackendAPI(
+  Storage
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorage(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return BackendApiImpl.frbInternalSseDecode(
+    return StorageImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
   }
 
   @protected
-  BackendApi
-  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBackendAPI(
+  StorageRegistryApi
+  sse_decode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorageRegistryAPI(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return BackendApiImpl.frbInternalSseDecode(
+    return StorageRegistryApiImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
   }
 
   @protected
-  BackendApi
-  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBackendAPI(
+  Storage
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorage(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return BackendApiImpl.frbInternalSseDecode(
+    return StorageImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  StorageRegistryApi
+  sse_decode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorageRegistryAPI(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return StorageRegistryApiImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  Storage
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorage(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return StorageImpl.frbInternalSseDecode(
+      sse_decode_usize(deserializer),
+      sse_decode_i_32(deserializer),
+    );
+  }
+
+  @protected
+  StorageRegistryApi
+  sse_decode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorageRegistryAPI(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return StorageRegistryApiImpl.frbInternalSseDecode(
       sse_decode_usize(deserializer),
       sse_decode_i_32(deserializer),
     );
@@ -412,39 +567,78 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   @protected
   void
-  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBackendAPI(
-    BackendApi self,
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorage(
+    Storage self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
-      (self as BackendApiImpl).frbInternalSseEncode(move: true),
+      (self as StorageImpl).frbInternalSseEncode(move: true),
       serializer,
     );
   }
 
   @protected
   void
-  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBackendAPI(
-    BackendApi self,
+  sse_encode_Auto_Owned_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorageRegistryAPI(
+    StorageRegistryApi self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
-      (self as BackendApiImpl).frbInternalSseEncode(move: false),
+      (self as StorageRegistryApiImpl).frbInternalSseEncode(move: true),
       serializer,
     );
   }
 
   @protected
   void
-  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerBackendAPI(
-    BackendApi self,
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorage(
+    Storage self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_usize(
-      (self as BackendApiImpl).frbInternalSseEncode(move: null),
+      (self as StorageImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_Auto_Ref_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorageRegistryAPI(
+    StorageRegistryApi self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as StorageRegistryApiImpl).frbInternalSseEncode(move: false),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorage(
+    Storage self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as StorageImpl).frbInternalSseEncode(move: null),
+      serializer,
+    );
+  }
+
+  @protected
+  void
+  sse_encode_RustOpaque_flutter_rust_bridgefor_generatedRustAutoOpaqueInnerStorageRegistryAPI(
+    StorageRegistryApi self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_usize(
+      (self as StorageRegistryApiImpl).frbInternalSseEncode(move: null),
       serializer,
     );
   }
@@ -505,24 +699,57 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 }
 
 @sealed
-class BackendApiImpl extends RustOpaque implements BackendApi {
+class StorageImpl extends RustOpaque implements Storage {
   // Not to be used by end users
-  BackendApiImpl.frbInternalDcoDecode(List<dynamic> wire)
+  StorageImpl.frbInternalDcoDecode(List<dynamic> wire)
     : super.frbInternalDcoDecode(wire, _kStaticData);
 
   // Not to be used by end users
-  BackendApiImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
+  StorageImpl.frbInternalSseDecode(BigInt ptr, int externalSizeOnNative)
     : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
 
   static final _kStaticData = RustArcStaticData(
     rustArcIncrementStrongCount:
-        RustLib.instance.api.rust_arc_increment_strong_count_BackendApi,
+        RustLib.instance.api.rust_arc_increment_strong_count_Storage,
     rustArcDecrementStrongCount:
-        RustLib.instance.api.rust_arc_decrement_strong_count_BackendApi,
+        RustLib.instance.api.rust_arc_decrement_strong_count_Storage,
     rustArcDecrementStrongCountPtr:
-        RustLib.instance.api.rust_arc_decrement_strong_count_BackendApiPtr,
+        RustLib.instance.api.rust_arc_decrement_strong_count_StoragePtr,
   );
 
-  Future<List<String>> getBackends() =>
-      RustLib.instance.api.crateApiSimpleBackendApiGetBackends(that: this);
+  Future<List<String>> getNested() =>
+      RustLib.instance.api.crateApiSimpleStorageGetNested(that: this);
+}
+
+@sealed
+class StorageRegistryApiImpl extends RustOpaque implements StorageRegistryApi {
+  // Not to be used by end users
+  StorageRegistryApiImpl.frbInternalDcoDecode(List<dynamic> wire)
+    : super.frbInternalDcoDecode(wire, _kStaticData);
+
+  // Not to be used by end users
+  StorageRegistryApiImpl.frbInternalSseDecode(
+    BigInt ptr,
+    int externalSizeOnNative,
+  ) : super.frbInternalSseDecode(ptr, externalSizeOnNative, _kStaticData);
+
+  static final _kStaticData = RustArcStaticData(
+    rustArcIncrementStrongCount:
+        RustLib.instance.api.rust_arc_increment_strong_count_StorageRegistryApi,
+    rustArcDecrementStrongCount:
+        RustLib.instance.api.rust_arc_decrement_strong_count_StorageRegistryApi,
+    rustArcDecrementStrongCountPtr: RustLib
+        .instance
+        .api
+        .rust_arc_decrement_strong_count_StorageRegistryApiPtr,
+  );
+
+  Future<List<String>> getStorages() => RustLib.instance.api
+      .crateApiSimpleStorageRegistryApiGetStorages(that: this);
+
+  Future<Storage> selectStorage({required String storage}) =>
+      RustLib.instance.api.crateApiSimpleStorageRegistryApiSelectStorage(
+        that: this,
+        storage: storage,
+      );
 }

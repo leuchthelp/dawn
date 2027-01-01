@@ -1,17 +1,12 @@
-use std::sync::Arc;
-
 use anyhow::{Result, anyhow};
 use async_trait::async_trait;
 use dyn_clone::{DynClone, clone_trait_object};
 
 use crate::{
-    dims::{DimsTrait, IntoBound},
+    dims::{Data, IntoBound},
     metadata::{MetaData, MetaDataTrait},
-    origin::OriginTrait,
+    origin::Origin,
 };
-
-pub type Origin = Arc<dyn OriginTrait>;
-pub type Data = Arc<dyn DimsTrait>;
 
 pub trait NewVariable: Sized {
     fn new(origin: Origin, path: String) -> Result<Self>;

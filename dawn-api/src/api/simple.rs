@@ -4,8 +4,9 @@ use anyhow::Result;
 use burn::Tensor;
 use colorgrad::Gradient;
 use dawn_core::{
-    Backends,
-    variable::{Origin, Providers, TryIntoVariable, VariableTrait},
+    origin::Origin,
+    third_party::StorageRegistry,
+    variable::{Providers, TryIntoVariable, VariableTrait},
 };
 use image::{DynamicImage, EncodableLayout};
 use strum::VariantNames;
@@ -23,28 +24,45 @@ fn norm<const D: usize>(t: Tensor<D>) -> Tensor<D> {
     t.sub_scalar(min).div_scalar(max - min)
 }
 
-const BACKEND_VARIANTS: LazyLock<Vec<String>> = LazyLock::new(|| {
-    Backends::VARIANTS
+const STORAGE_REGISTRY: LazyLock<Vec<String>> = LazyLock::new(|| {
+    StorageRegistry::VARIANTS
         .iter()
         .map(|variant| variant.to_string())
         .collect()
 });
 
-pub struct BackendAPI {
-    backends: LazyLock<Vec<String>>,
+pub struct StorageRegistryAPI {
+    registry: LazyLock<Vec<String>>,
 }
 
-impl BackendAPI {
+impl StorageRegistryAPI {
     pub fn new() -> Self {
         Self {
-            backends: BACKEND_VARIANTS,
+            registry: STORAGE_REGISTRY,
         }
     }
-    pub fn get_backends(&self) -> Vec<String> {
-        self.backends.clone()
+    pub fn get_storages(&self) -> Vec<String> {
+        self.registry.clone()
     }
-    fn select_backend(&self, backend: &String) -> Result<Backends> {
-        Ok(Backends::from_str(backend)?)
+    pub fn select_storage(&self, storage: &String) -> Result<Storage> {
+        Ok(Storage::new(StorageRegistry::from_str(storage)?))
+    }
+}
+
+#[derive(Debug)]
+pub struct Storage {
+    storage: StorageRegistry,
+}
+
+impl Storage {
+    fn new(storage: StorageRegistry) -> Self {
+        Self { storage }
+    }
+    pub fn get_nested(&self) -> Vec<String> {
+        self.storage.get_nested()
+    }
+    fn select_nested(&self, inner: &String, provider: Providers) -> Result<Origin> {
+        self.storage.select_nested(inner, provider)
     }
 }
 
@@ -54,15 +72,15 @@ pub async fn gen_texture() -> Result<Vec<u8>> {
         root: "/ar/full_37-1h-0p25deg-chunk-1.zarr-v3".to_string(),
     };
 
-    let api = BackendAPI::new();
+    let api = StorageRegistryAPI::new();
 
-    let possible = api.get_backends();
+    let possible = api.get_storages();
 
     let tmp = possible.get(0).unwrap();
-    let backend = api.select_backend(tmp)?;
+    let storage = api.select_storage(tmp)?;
 
-    let inner = backend.get_nested()?;
-    let tmp: Origin = backend.select_nested(inner.iter().next().unwrap(), bucket)?;
+    let inner = storage.get_nested();
+    let tmp: Origin = storage.select_nested(inner.iter().next().unwrap(), bucket)?;
 
     let mut var = tmp.try_into_variable("temperature".to_string())?;
     let tensor_data = var
@@ -94,7 +112,7 @@ mod metadata_async_readable_storage {
     use anyhow::Result;
     use dawn_core::variable::Providers;
 
-    use crate::api::simple::{BackendAPI, gen_texture};
+    use crate::api::simple::{StorageRegistryAPI, gen_texture};
 
     #[tokio::test]
     async fn create_metadata() -> Result<()> {
@@ -104,18 +122,17 @@ mod metadata_async_readable_storage {
     }
 
     #[test]
-    fn backends() -> Result<()> {
-        let api = BackendAPI::new();
+    fn storages() -> Result<()> {
+        let api = StorageRegistryAPI::new();
 
-        let possible = api.get_backends();
-        println!("{:#?}", possible);
+        let possible = api.get_storages();
 
         let tmp = possible.get(0).unwrap();
-        let backend = api.select_backend(tmp)?;
+        let storage = api.select_storage(tmp)?;
 
-        println!("{:#?}", backend);
+        println!("{:#?}", storage);
 
-        let inner = backend.get_nested()?;
+        let inner = storage.get_nested();
         println!("{:#?}", inner);
 
         let bucket = Providers::Bucket {
@@ -123,7 +140,7 @@ mod metadata_async_readable_storage {
             root: "/ar/full_37-1h-0p25deg-chunk-1.zarr-v3".to_string(),
         };
 
-        let _inner_backed = backend.select_nested(inner.iter().next().unwrap(), bucket)?;
+        let _inner_backed = storage.select_nested(inner.iter().next().unwrap(), bucket)?;
         Ok(())
     }
 }

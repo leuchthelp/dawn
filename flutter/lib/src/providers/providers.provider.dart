@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 
+import 'package:flutter/foundation.dart';
 import 'package:dawn_ui/src/rust/api/simple.dart';
 import 'package:riverpod_annotation/riverpod_annotation.dart';
 

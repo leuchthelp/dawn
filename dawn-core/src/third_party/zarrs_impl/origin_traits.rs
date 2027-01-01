@@ -11,10 +11,7 @@ use zarrs::{
 };
 use zarrs_opendal::AsyncOpendalStore;
 
-use crate::{
-    origin::OriginTrait,
-    variable::{Data, Providers},
-};
+use crate::{dims::Data, origin::OriginTrait, variable::Providers};
 
 #[async_trait]
 impl OriginTrait for AsyncReadableListableStorage {

@@ -7,16 +7,24 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These functions are ignored because they are not marked as `pub`: `norm`, `select_backend`
+// These functions are ignored because they are not marked as `pub`: `STORAGE_REGISTRY`, `new`, `norm`, `select_nested`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `fmt`
 
 Future<Uint8List> genTexture() =>
     RustLib.instance.api.crateApiSimpleGenTexture();
 
-// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<BackendAPI>>
-abstract class BackendApi implements RustOpaqueInterface {
-  Future<List<String>> getBackends();
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<Storage>>
+abstract class Storage implements RustOpaqueInterface {
+  Future<List<String>> getNested();
+}
+
+// Rust type: RustOpaqueMoi<flutter_rust_bridge::for_generated::RustAutoOpaqueInner<StorageRegistryAPI>>
+abstract class StorageRegistryApi implements RustOpaqueInterface {
+  Future<List<String>> getStorages();
 
   // HINT: Make it `#[frb(sync)]` to let it become the default constructor of Dart class.
-  static Future<BackendApi> newInstance() =>
-      RustLib.instance.api.crateApiSimpleBackendApiNew();
+  static Future<StorageRegistryApi> newInstance() =>
+      RustLib.instance.api.crateApiSimpleStorageRegistryApiNew();
+
+  Future<Storage> selectStorage({required String storage});
 }
