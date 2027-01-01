@@ -73,14 +73,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "2.1.2"
-  brotli_fast:
-    dependency: transitive
-    description:
-      name: brotli_fast
-      sha256: "1acc8f2170c4582bd7dc475f2ff5a19971866915e26e5bb2f1318833897dd8fc"
-      url: "https://pub.dev"
-    source: hosted
-    version: "1.0.0"
   build:
     dependency: transitive
     description:
@@ -257,14 +249,6 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "1.1.1"
-  flat_buffers:
-    dependency: transitive
-    description:
-      name: flat_buffers
-      sha256: "7c1de2d6eb5f3e61e5c50040841109f509deaaf2b12ec0d57b92456d9ea50345"
-      url: "https://pub.dev"
-    source: hosted
-    version: "25.9.23"
   flutter:
     dependency: "direct main"
     description: flutter
@@ -337,10 +321,10 @@ packages:
     dependency: "direct main"
     description:
       name: flutter_scene
-      sha256: "75a13c91f7562e11395d13af81ddf2daf643a07432d31da7562884400bc10841"
+      sha256: "809c5fe8992006dc73ac28c70cc2818ebfd59ef53ad4ed873a181261be481f8f"
       url: "https://pub.dev"
     source: hosted
-    version: "0.25.2"
+    version: "0.25.3"
   flutter_test:
     dependency: "direct dev"
     description: flutter
@@ -677,26 +661,26 @@ packages:
     dependency: transitive
     description:
       name: scene3d
-      sha256: "520acfc2bf6a6f242a1f9612fae8f1388d9b083eeaec1bb05fee96bbc7cee65b"
+      sha256: ef7c9248c24f2ffe525158a7c12ef38bb5d9c3f24a45d00a770a539dd36441f3
       url: "https://pub.dev"
     source: hosted
-    version: "0.25.2"
+    version: "0.25.3"
   scene_core:
     dependency: transitive
     description:
       name: scene_core
-      sha256: "1441e27031f9746516f7e57c6aac795dbf431252a75d832c51c552c73a6e2893"
+      sha256: be4fb7b08bd44baf3793e0fd775d8532ad815849ee13a821893865f095dcd5f7
       url: "https://pub.dev"
     source: hosted
-    version: "0.25.2"
+    version: "0.25.3"
   scene_text:
     dependency: transitive
     description:
       name: scene_text
-      sha256: "78e1b5233c3a2621c4b2bf945d303f10cd13ee359733b6a6744251d46ad650e5"
+      sha256: d114e7b5e44fdceff1695afc830da88842f065c9c9555308da3cfee1baf45125
       url: "https://pub.dev"
     source: hosted
-    version: "0.1.0"
+    version: "0.1.1"
   shelf:
     dependency: transitive
     description:
