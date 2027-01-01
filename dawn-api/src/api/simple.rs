@@ -1,15 +1,13 @@
-use std::{str::FromStr, sync::LazyLock};
-
 use anyhow::Result;
 use burn::Tensor;
 use colorgrad::Gradient;
 use dawn_core::{
     origin::Origin,
-    third_party::StorageRegistry,
     variable::{Providers, TryIntoVariable, VariableTrait},
 };
 use image::{DynamicImage, EncodableLayout};
-use strum::VariantNames;
+
+use crate::api::storage_api::StorageRegistryAPI;
 
 #[flutter_rust_bridge::frb(init)]
 pub fn init_app() {
@@ -22,48 +20,6 @@ fn norm<const D: usize>(t: Tensor<D>) -> Tensor<D> {
     let max: f32 = 310.0;
 
     t.sub_scalar(min).div_scalar(max - min)
-}
-
-const STORAGE_REGISTRY: LazyLock<Vec<String>> = LazyLock::new(|| {
-    StorageRegistry::VARIANTS
-        .iter()
-        .map(|variant| variant.to_string())
-        .collect()
-});
-
-pub struct StorageRegistryAPI {
-    registry: LazyLock<Vec<String>>,
-}
-
-impl StorageRegistryAPI {
-    pub fn new() -> Self {
-        Self {
-            registry: STORAGE_REGISTRY,
-        }
-    }
-    pub fn get_storages(&self) -> Vec<String> {
-        self.registry.clone()
-    }
-    pub fn select_storage(&self, storage: &String) -> Result<Storage> {
-        Ok(Storage::new(StorageRegistry::from_str(storage)?))
-    }
-}
-
-#[derive(Debug)]
-pub struct Storage {
-    storage: StorageRegistry,
-}
-
-impl Storage {
-    fn new(storage: StorageRegistry) -> Self {
-        Self { storage }
-    }
-    pub fn get_nested(&self) -> Vec<String> {
-        self.storage.get_nested()
-    }
-    fn select_nested(&self, inner: &String, provider: Providers) -> Result<Origin> {
-        self.storage.select_nested(inner, provider)
-    }
 }
 
 pub async fn gen_texture() -> Result<Vec<u8>> {

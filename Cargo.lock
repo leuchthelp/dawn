@@ -2960,6 +2960,7 @@ dependencies = [
  "async-trait",
  "burn",
  "dyn-clone",
+ "flutter_rust_bridge",
  "futures",
  "jiff 1.2.0",
  "opendal",
